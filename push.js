@@ -214,7 +214,7 @@ async function pushEnable() {
   try {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      alert('Notifications are blocked. Enable them in iPhone Settings → Notifications → CrewPSR.');
+      alert('Notifications are blocked. Enable them for CrewPSR in your phone settings (iPhone: Settings → Notifications; Android: site settings in Chrome).');
       return renderPushSettings();
     }
     const sub = await _getSubscription(true);
@@ -327,8 +327,8 @@ function renderPushSettings() {
 
   let status = '';
   if (!pushSupported()) status = pushIsStandalone() ? 'Not supported on this device' : 'Add CrewPSR to the Home Screen first';
-  else if (perm === 'denied') status = 'Blocked in iPhone Settings';
-  else if (on) status = 'On · also on Apple Watch';
+  else if (perm === 'denied') status = 'Blocked in phone settings';
+  else if (on) status = /iPhone|iPad/.test(navigator.userAgent) ? 'On · also on Apple Watch' : 'On';
   else status = 'Off';
 
   const tog = (key, label, sub) => `
