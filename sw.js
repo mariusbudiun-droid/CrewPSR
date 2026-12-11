@@ -17,7 +17,7 @@
 //   - Online users get the new version on next page load after we publish.
 //   - No manual "Check for updates" tap needed (kept for backward compatibility).
 
-const APP_VERSION = '1.11.14';
+const APP_VERSION = '1.12.0';
 const CACHE = `crewpsr-v${APP_VERSION}`;
 
 const ASSETS = [
@@ -45,6 +45,7 @@ const ASSETS = [
   '/schedule-builder.js',
   '/salary.js',
   '/announce.js',
+  '/push.js',
   '/icon-192.png',
   '/icon-512.png',
 ];
@@ -144,4 +145,30 @@ self.addEventListener('message', e => {
       });
     });
   }
+});
+
+// ── Web Push (v1.12.0) ───────────────────────────────────────────
+// Reminders are sent by the Supabase Edge Function "send-push".
+self.addEventListener('push', e => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (err) { data = { title: 'CrewPSR', body: e.data && e.data.text() }; }
+  const title = data.title || 'CrewPSR';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: data.body || '',
+    tag: data.tag || undefined,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    data: { url: data.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow(url);
+    })
+  );
 });
