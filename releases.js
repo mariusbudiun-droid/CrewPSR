@@ -11,6 +11,16 @@
 
 const RELEASES = [
   {
+    version: '1.12.0',
+    date: 'Dec 2026',
+    title: 'Flight notifications',
+    notes: [
+      "🔔 Real notifications, even with the app closed (and on Apple Watch): 1h before report, 10 min before departure, at departure and at landing. Turn them on in Settings",
+      "⏱ Live countdown to landing on the Home screen. Tap the landing time to switch it from EST to ACT",
+      "📱 iPhone: needs iOS 16.4+ and CrewPSR added to the Home Screen",
+    ],
+  },
+  {
     version: '1.11.8',
     date: 'Aug 2026',
     title: 'Fixed: leave days on the home screen',
