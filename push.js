@@ -6,7 +6,7 @@
 // How it works:
 //   iOS PWAs can't schedule local notifications, so the app computes the
 //   upcoming reminders (next 14 days) and uploads them to Supabase. A Supabase
-//   Edge Function (send-push), triggered every minute by pg_cron, sends the
+//   pg_cron job calls api/send-push.js (Vercel) every minute, which sends the
 //   ones that are due as real Web Push. They arrive with the app closed and are
 //   mirrored to Apple Watch when the iPhone is locked.
 //
@@ -15,8 +15,8 @@
 //   Roster times are Europe/Rome local time, converted to UTC here so the
 //   reminders are right even if the phone is set to another timezone.
 //
-// Supabase side (see supabase/ folder): tables push_subscriptions/push_queue,
-// RPCs push_subscribe / push_unsubscribe / push_replace_queue, function send-push.
+// Supabase side (see supabase/push.sql): tables push_subscriptions/push_queue,
+// RPCs push_subscribe / push_unsubscribe / push_replace_queue; sender api/send-push.js.
 
 const PUSH_VAPID_PUBLIC = 'BB3ywJck1LJ4DPiCR8pMfJ39mvDMWwWicS71OO9VXa9UtSn1XvvI3oXiUPPyttxludhWgmjjZX_i-iWiHz0CTVI';
 const PUSH_DAYS_AHEAD = 14;
