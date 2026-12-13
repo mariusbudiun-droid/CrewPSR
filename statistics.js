@@ -101,7 +101,7 @@ function _toMins(t) {
 function _getFlights(ds, assign) {
   const customFlights = APP.customFlights || {};
   const dow   = new Date(ds + 'T12:00:00').getDay();
-  const sched = SCHEDULE.days[dow];
+  const sched = schedDay(ds);
 
   if (assign === 'CUSTOM') {
     return (customFlights[ds] || []).filter(f => f.from && f.to && f.dep && f.arr);

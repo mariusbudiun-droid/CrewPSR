@@ -56,7 +56,7 @@ function buildHomeSlides() {
     // For leave days, force the shift to read as "off" and use the leave label.
     const type = isLeave ? 'off' : shiftType(day);
     const lbl  = isLeave ? LEAVE_LABELS[assign] : shiftLabel(day);
-    const sched = SCHEDULE.days[dow];
+    const sched = schedDay(ds);
 
     let reportHtml = '';
 

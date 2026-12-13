@@ -58,7 +58,7 @@ function scheduleAllNotifications() {
     if (!assign) continue;
 
     const dow = d.getDay();
-    const sched = SCHEDULE.days[dow];
+    const sched = schedDay(ds);
 
     scheduleNotificationsForDay(ds, assign, sched);
   }

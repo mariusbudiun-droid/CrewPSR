@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
-// FLIGHT SCHEDULE DATA — V3 01 Jun – 24 Sep 2026
+// FLIGHT SCHEDULE DATA — V3 summer (used for dates before 01 Nov 2026)
 // ══════════════════════════════════════════════════════════════
-const SCHEDULE = {
+const SCHEDULE_V3 = {
   version: "V3",
   period:  "01 Jun – 24 Sep 2026",
   days: {
@@ -247,6 +247,209 @@ const SCHEDULE = {
 };
 
 // ══════════════════════════════════════════════════════════════
+// FLIGHT SCHEDULE DATA — V4 winter, from 01 Nov 2026 (partial)
+// Built from crew rosters (Schedule Builder) and checked against
+// PSR departures. Empty slots = not known yet: the app shows the
+// shift without flights. V3 (summer) still applies before 01 Nov.
+// ══════════════════════════════════════════════════════════════
+const SCHEDULE_V4 = {
+  version: "V4",
+  period:  "01 Nov 2026 – 31 Mar 2027",
+  start:   "2026-11-01",
+  days: {
+    1: { // Monday
+      a1: {
+        reportEarly: "05:45",
+        early: [
+          { route:"PSR-MXP", dep:"06:30", arr:"07:50" },
+          { route:"MXP-PSR", dep:"08:15", arr:"09:35" },
+          { route:"PSR-STN", dep:"10:00", arr:"12:35" },
+          { route:"STN-PSR", dep:"13:00", arr:"15:25" },
+        ],
+        reportLate: "15:05",
+        late: [
+          { route:"PSR-TRN", dep:"15:50", arr:"17:10" },
+          { route:"TRN-PSR", dep:"17:35", arr:"18:50" },
+          { route:"PSR-CTA", dep:"19:15", arr:"20:30" },
+          { route:"CTA-PSR", dep:"21:00", arr:"22:20" },
+        ]
+      },
+      a2: {
+        reportEarly: "",
+        early: [],
+        reportLate: "15:30",
+        late: [
+          { route:"PSR-MXP", dep:"16:15", arr:"17:35" },
+          { route:"MXP-PSR", dep:"18:00", arr:"19:20" },
+          { route:"PSR-VLC", dep:"19:45", arr:"22:00" },
+          { route:"VLC-PSR", dep:"22:30", arr:"00:35" },
+        ]
+      },
+    },
+    2: { // Tuesday
+      a1: {
+        reportEarly: "",
+        early: [],
+        reportLate: "15:00",
+        late: [
+          { route:"PSR-TRN", dep:"15:45", arr:"17:05" },
+          { route:"TRN-PSR", dep:"17:30", arr:"18:45" },
+          { route:"PSR-CRL", dep:"19:10", arr:"21:15" },
+          { route:"CRL-PSR", dep:"21:40", arr:"23:40" },
+        ]
+      },
+      a2: {
+        reportEarly: "",
+        early: [],
+        reportLate: "",
+        late: []
+      },
+    },
+    3: { // Wednesday
+      a1: {
+        reportEarly: "07:20",
+        early: [
+          { route:"PSR-CRL", dep:"08:05", arr:"10:10" },
+          { route:"CRL-PSR", dep:"10:40", arr:"12:40" },
+        ],
+        reportLate: "12:15",
+        late: [
+          { route:"PSR-KUN", dep:"13:00", arr:"15:30" },
+          { route:"KUN-PSR", dep:"15:55", arr:"18:20" },
+        ]
+      },
+      a2: {
+        reportEarly: "",
+        early: [],
+        reportLate: "12:55",
+        late: [
+          { route:"PSR-OTP", dep:"13:40", arr:"15:30" },
+          { route:"OTP-PSR", dep:"15:55", arr:"17:45" },
+          { route:"PSR-VLC", dep:"18:10", arr:"20:25" },
+          { route:"VLC-PSR", dep:"20:55", arr:"23:00" },
+        ]
+      },
+    },
+    4: { // Thursday
+      a1: {
+        reportEarly: "07:15",
+        early: [
+          { route:"PSR-MXP", dep:"08:00", arr:"09:20" },
+          { route:"MXP-PSR", dep:"09:45", arr:"11:05" },
+          { route:"PSR-CRL", dep:"11:30", arr:"13:35" },
+          { route:"CRL-PSR", dep:"14:00", arr:"16:00" },
+        ],
+        reportLate: "",
+        late: []
+      },
+      a2: {
+        reportEarly: "07:30",
+        early: [
+          { route:"PSR-STN", dep:"08:15", arr:"10:50" },
+          { route:"STN-PSR", dep:"11:15", arr:"13:40" },
+        ],
+        reportLate: "13:45",
+        late: [
+          { route:"PSR-TRN", dep:"14:30", arr:"15:50" },
+          { route:"TRN-PSR", dep:"16:15", arr:"17:30" },
+        ]
+      },
+    },
+    5: { // Friday
+      a1: {
+        reportEarly: "05:30",
+        early: [
+          { route:"PSR-BGY", dep:"06:15", arr:"07:25" },
+          { route:"BGY-PSR", dep:"07:50", arr:"09:00" },
+          { route:"PSR-STN", dep:"09:25", arr:"12:00" },
+          { route:"STN-PSR", dep:"12:25", arr:"14:50" },
+        ],
+        reportLate: "",
+        late: []
+      },
+      a2: {
+        reportEarly: "06:40",
+        early: [
+          { route:"PSR-TRN", dep:"07:25", arr:"08:45" },
+          { route:"TRN-PSR", dep:"09:10", arr:"10:25" },
+          { route:"PSR-CTA", dep:"11:00", arr:"12:15" },
+          { route:"CTA-PSR", dep:"12:40", arr:"14:00" },
+        ],
+        reportLate: "15:55",
+        late: [
+          { route:"PSR-TPS", dep:"16:40", arr:"17:55" },
+          { route:"TPS-PSR", dep:"18:20", arr:"19:30" },
+          { route:"PSR-VLC", dep:"19:55", arr:"22:10" },
+          { route:"VLC-PSR", dep:"22:40", arr:"00:45" },
+        ]
+      },
+    },
+    6: { // Saturday
+      a1: {
+        reportEarly: "06:45",
+        early: [
+          { route:"PSR-MXP", dep:"07:30", arr:"08:50" },
+          { route:"MXP-PSR", dep:"09:25", arr:"10:45" },
+          { route:"PSR-STN", dep:"11:10", arr:"13:45" },
+          { route:"STN-PSR", dep:"14:10", arr:"16:35" },
+        ],
+        reportLate: "17:40",
+        late: [
+          { route:"PSR-CRL", dep:"18:25", arr:"20:30" },
+          { route:"CRL-PSR", dep:"20:55", arr:"22:55" },
+        ]
+      },
+      a2: {
+        reportEarly: "",
+        early: [],
+        reportLate: "",
+        late: []
+      },
+    },
+    0: { // Sunday
+      a1: {
+        reportEarly: "05:00",
+        early: [
+          { route:"PSR-TPS", dep:"05:45", arr:"07:00" },
+          { route:"TPS-PSR", dep:"07:25", arr:"08:35" },
+          { route:"PSR-VLC", dep:"09:00", arr:"11:15" },
+          { route:"VLC-PSR", dep:"11:45", arr:"13:50" },
+        ],
+        reportLate: "16:25",
+        late: [
+          { route:"PSR-MXP", dep:"17:10", arr:"18:30" },
+          { route:"MXP-PSR", dep:"18:55", arr:"20:15" },
+          { route:"PSR-WRO", dep:"20:40", arr:"22:30" },
+          { route:"WRO-PSR", dep:"22:55", arr:"00:45" },
+        ]
+      },
+      a2: {
+        reportEarly: "06:05",
+        early: [
+          { route:"PSR-TRN", dep:"06:50", arr:"08:10" },
+          { route:"TRN-PSR", dep:"08:35", arr:"09:50" },
+        ],
+        reportLate: "17:20",
+        late: [
+          { route:"PSR-STN", dep:"18:05", arr:"20:40" },
+          { route:"STN-PSR", dep:"21:05", arr:"23:30" },
+        ]
+      },
+    },
+  }
+};
+// Current schedule (Schedule screen, PDF share, Settings).
+const SCHEDULE = SCHEDULE_V4;
+
+// Schedule for one date: V3 before the winter start, V4 from then on,
+// so past (summer) statistics keep their real flights.
+function schedDay(ds) {
+  const dow = new Date(ds + 'T12:00:00').getDay();
+  const s = ds && ds < SCHEDULE_V4.start ? SCHEDULE_V3 : SCHEDULE_V4;
+  return s.days[dow];
+}
+
+// ══════════════════════════════════════════════════════════════
 // SCHEDULE UI
 // ══════════════════════════════════════════════════════════════
 
@@ -275,7 +478,9 @@ function renderSchedContent() {
     return;
   }
 
-  const buildFlights = flights => flights.map(f => `
+  const buildFlights = flights => !flights.length
+    ? `<div class="seg-note" style="color:var(--text3)">Not known yet</div>`
+    : flights.map(f => `
     <div class="seg-flight">
       <div class="seg-route">${f.route}</div>
       <div class="seg-times">${f.dep} → ${f.arr}</div>
@@ -291,12 +496,12 @@ function renderSchedContent() {
       <div style="display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--border)">
         <div style="padding:10px 12px; border-right:1px solid var(--border)">
           <div style="font-size:10px; font-weight:700; letter-spacing:1px; color:var(--text3); margin-bottom:6px; text-transform:uppercase">Aereo 1</div>
-          <div class="seg-report"><span>Report</span><strong>${sched.a1.reportEarly}</strong></div>
+          <div class="seg-report"><span>Report</span><strong>${sched.a1.reportEarly || '—'}</strong></div>
           ${buildFlights(sched.a1.early)}
         </div>
         <div style="padding:10px 12px">
           <div style="font-size:10px; font-weight:700; letter-spacing:1px; color:var(--text3); margin-bottom:6px; text-transform:uppercase">Aereo 2</div>
-          <div class="seg-report"><span>Report</span><strong>${sched.a2.reportEarly}</strong></div>
+          <div class="seg-report"><span>Report</span><strong>${sched.a2.reportEarly || '—'}</strong></div>
           ${buildFlights(sched.a2.early)}
         </div>
       </div>
@@ -311,12 +516,12 @@ function renderSchedContent() {
       <div style="display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid var(--border)">
         <div style="padding:10px 12px; border-right:1px solid var(--border)">
           <div style="font-size:10px; font-weight:700; letter-spacing:1px; color:var(--text3); margin-bottom:6px; text-transform:uppercase">Aereo 1</div>
-          <div class="seg-report"><span>Report</span><strong>${sched.a1.reportLate}</strong></div>
+          <div class="seg-report"><span>Report</span><strong>${sched.a1.reportLate || '—'}</strong></div>
           ${buildFlights(sched.a1.late)}
         </div>
         <div style="padding:10px 12px">
           <div style="font-size:10px; font-weight:700; letter-spacing:1px; color:var(--text3); margin-bottom:6px; text-transform:uppercase">Aereo 2</div>
-          <div class="seg-report"><span>Report</span><strong>${sched.a2.reportLate}</strong></div>
+          <div class="seg-report"><span>Report</span><strong>${sched.a2.reportLate || '—'}</strong></div>
           ${buildFlights(sched.a2.late)}
         </div>
       </div>

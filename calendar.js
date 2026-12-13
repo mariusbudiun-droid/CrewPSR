@@ -338,7 +338,7 @@ function _buildMonthBlock(year, month, todayStr) {
     const type   = shiftType(day);
     const assign = APP.assignments?.[ds];
     const detail = APP.assignDetails?.[ds];
-    const sched  = SCHEDULE.days[dow];
+    const sched  = schedDay(ds);
     const isToday = ds === todayStr;
 
     const cellClass = _cellClass(assign, type, ds, detail);
@@ -449,7 +449,7 @@ function calcDayHours(ds) {
   const assign = APP.assignments?.[ds];
   if (!assign) return 0;
   const dow = new Date(ds + 'T12:00:00').getDay();
-  const sched = SCHEDULE.days[dow];
+  const sched = schedDay(ds);
   let flights = [];
   if (assign === 'CUSTOM') {
     flights = (APP.customFlights?.[ds] || []).filter(f => f.dep && f.arr);
@@ -496,7 +496,7 @@ function calcDayFtDp(ds) {
   }
 
   const dow = new Date(ds + 'T12:00:00').getDay();
-  const sched = SCHEDULE.days[dow];
+  const sched = schedDay(ds);
   let flights = [];
   if (assign === 'CUSTOM') {
     flights = (APP.customFlights?.[ds] || []).filter(f => f.dep && f.arr);
@@ -647,7 +647,7 @@ function _renderDayDetail() {
   const day    = cycleDay(APP.roster, ds);
   const type   = shiftType(day);
   const lbl    = shiftLabel(day);
-  const sched  = SCHEDULE.days[dow];
+  const sched  = schedDay(ds);
   const assign = APP.assignments?.[ds];
   const detail = APP.assignDetails?.[ds];
   const isToday = ds === toDateStr(new Date());
@@ -866,7 +866,7 @@ function _renderDayDetail() {
 // PICKERS
 // ══════════════════════════════════════════════════════════════
 function _openDutyPicker(ds) {
-  const sched  = SCHEDULE.days[new Date(ds+'T12:00:00').getDay()];
+  const sched  = schedDay(ds);
   const assign = APP.assignments?.[ds];
   const isHsbyAd = assign === 'HSBY' || assign === 'AD';
 
@@ -891,7 +891,7 @@ function _openDutyPicker(ds) {
 
 function _openDutyChange(ds) {
   const assign  = APP.assignments?.[ds];
-  const sched   = SCHEDULE.days[new Date(ds+'T12:00:00').getDay()];
+  const sched   = schedDay(ds);
   const fromLabel = assign === 'HSBY' ? 'Called from HSBY' : 'Called from AD';
   const otherDuty = assign === 'HSBY' ? 'AD' : 'HSBY';
   const otherLabel = assign === 'HSBY' ? '🏢 Change to Airport Duty' : '☎ Change to Home Standby';
@@ -955,7 +955,7 @@ function _convertToEditableRotation(ds) {
   const assign = APP.assignments?.[ds];
   if (!['A1E','A1L','A2E','A2L'].includes(assign)) return;
   const dow   = new Date(ds+'T12:00:00').getDay();
-  const sched = SCHEDULE.days[dow];
+  const sched = schedDay(ds);
   const useA2 = assign.startsWith('A2'), useLate = assign.endsWith('L');
   const plane = useA2 ? sched?.a2 : sched?.a1;
   const flights = (useLate ? plane?.late : plane?.early) || [];
@@ -1188,7 +1188,7 @@ function setAssign(ds, val) {
   }
 
   // Duty types (A1E/A1L/A2E/A2L/HSBY/AD) — re-render full duty picker
-  const sched = SCHEDULE.days[new Date(ds+'T12:00:00').getDay()];
+  const sched = schedDay(ds);
   const assign = APP.assignments[ds];
   const isHsbyAd = assign === 'HSBY' || assign === 'AD';
 
