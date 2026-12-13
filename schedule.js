@@ -401,8 +401,11 @@ const SCHEDULE_V4 = {
           { route:"PSR-TRN", dep:"12:00", arr:"13:20" },
           { route:"TRN-PSR", dep:"13:45", arr:"15:00" },
         ],
-        reportLate: "",
-        late: []
+        reportLate: "15:05",
+        late: [
+          { route:"PSR-OTP", dep:"15:50", arr:"17:40" },
+          { route:"OTP-PSR", dep:"18:05", arr:"19:55" },
+        ]
       },
     },
     0: { // Sunday
