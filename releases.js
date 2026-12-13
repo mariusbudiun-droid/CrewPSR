@@ -11,6 +11,15 @@
 
 const RELEASES = [
   {
+    version: '1.16.0',
+    date: 'Dec 2026',
+    title: 'Watch calendar: one step at a time',
+    notes: [
+      "⌚️ On flight days the automatic calendar now shows one thing at a time: Report until report time, then the departure until 10 min after, then the landing, and so on for every sector",
+      "🛬 If you change a landing time (EST → ACT), the calendar updates too (the iPhone fetches it every 15 min–1 h)",
+    ],
+  },
+  {
     version: '1.15.3',
     date: 'Dec 2026',
     title: 'Roster import fixed',
