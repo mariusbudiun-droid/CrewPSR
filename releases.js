@@ -11,6 +11,15 @@
 
 const RELEASES = [
   {
+    version: '1.13.0',
+    date: 'Dec 2026',
+    title: 'Automatic calendar',
+    notes: [
+      "⌚️ Your flights in iPhone Calendar and on the Apple Watch face, always up to date: Settings → Automatic calendar → Subscribe (only once)",
+      "✈️ One event per sector, e.g. 'PSR→CRL 06:00–08:05'. Roster changes update it by themselves",
+    ],
+  },
+  {
     version: '1.12.0',
     date: 'Dec 2026',
     title: 'Flight notifications',
