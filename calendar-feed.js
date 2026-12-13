@@ -8,11 +8,11 @@
 // to date. The Apple Watch calendar complication then shows the next flight.
 //
 // The app uploads the event list to Supabase (RPC cal_publish) every time the
-// roster changes, with the same debounce as push.js. One event per sector,
-// title like "PSR→CRL 06:00–08:05" so it reads on the Watch. No alarms.
+// roster changes, with the same debounce as push.js. Flight days are split
+// into consecutive phases (report, each dep, each landing). No alarms.
 // Server side: supabase/calendar.sql + api/calendar.js.
 
-const CALFEED_DAYS_BACK = 7;
+const CALFEED_DAYS_BACK = 2;
 const CALFEED_DAYS_AHEAD = 62;
 // Leave shown as all-day events. Plain OFF days are never exported.
 const CALFEED_LEAVES = {
@@ -64,8 +64,52 @@ function _calNextDs(ds) {
   return toDateStr(new Date(y, m - 1, d + 1));
 }
 
+// Flight day = consecutive events, so the Watch complication shows one thing
+// at a time: "Report 05:15" until report, then "PSR-MXP dep 06:00" until
+// dep +10 min, then "MXP arr 07:20" until landing, and so on per sector.
+// Landing uses ACT when set in the app (EST→ACT edit), so editing it moves
+// the following event too.
+const CALFEED_DEP_HOLD = 10 * 60000;
+
+function _calFlightPhases(ds, tl, cat, lastEnd) {
+  const out = [];
+  const routes = tl.flights.map(x => x.route).join(' · ');
+  const n = tl.flights.length;
+  const add = (uid, s, e, title, loc, note) => {
+    if (e.getTime() <= s.getTime()) e = new Date(s.getTime() + 60000);
+    out.push({ uid, cat, start: s.toISOString(), end: e.toISOString(), title, loc, note });
+    return e;
+  };
+  // Report: from 00:00 of the duty day (or the end of the previous event)
+  let cur = romeTime(ds, '00:00');
+  if (lastEnd && lastEnd > cur) cur = lastEnd;
+  if (cur < tl.reportAt) {
+    cur = add(`${ds}-report`, cur, tl.reportAt, `Report ${tl.report}`, 'PSR',
+      `Report ${tl.report}\n${routes}`);
+  }
+  tl.flights.forEach((f, k) => {
+    const arrTag = f.arrIsActual ? 'ACT' : 'EST';
+    const sector = `Sector ${k + 1}/${n} · ${routes}`;
+    cur = add(`${ds}-${k}-dep`, cur, new Date(f.depAt.getTime() + CALFEED_DEP_HOLD),
+      `${f.route} dep ${f.dep}`, f.from,
+      `Departure ${f.dep} · Landing ${arrTag} ${f.arr}\n${sector}`);
+    cur = add(`${ds}-${k}-arr`, cur, f.arrAt,
+      `${f.to} arr ${f.arr}`, f.to,
+      `Landing ${arrTag} ${f.arr}${f.arrIsActual ? ` (EST ${f.arrEst})` : ''}\n${sector}`);
+  });
+  return out;
+}
+
 function buildCalFeedEvents() {
   const events = [];
+  let lastEnd = null;
+  const push = ev => {
+    events.push(ev);
+    if (!ev.allDay) {
+      const e = new Date(ev.end);
+      if (!lastEnd || e > lastEnd) lastEnd = e;
+    }
+  };
   for (let i = -CALFEED_DAYS_BACK; i <= CALFEED_DAYS_AHEAD; i++) {
     const d = new Date();
     d.setDate(d.getDate() + i);
@@ -75,7 +119,7 @@ function buildCalFeedEvents() {
     const detail = APP.assignDetails?.[ds];
 
     if (CALFEED_LEAVES[assign]) {
-      events.push({
+      push({
         uid: `${ds}-${assign}`, cat: _calCategory(ds, assign, detail), allDay: true,
         date: ds, endDate: _calNextDs(ds),
         title: CALFEED_LEAVES[assign],
@@ -91,7 +135,7 @@ function buildCalFeedEvents() {
         const startAt = romeTime(ds, start);
         let endAt = end && end.includes(':') ? romeTime(ds, end) : new Date(startAt.getTime() + 8 * 3600000);
         if (endAt <= startAt) endAt = new Date(endAt.getTime() + 864e5);
-        events.push({
+        push({
           uid: `${ds}-${assign}`, cat,
           start: startAt.toISOString(), end: endAt.toISOString(),
           title: `${name} ${start}${end ? '–' + end : ''}`,
@@ -99,7 +143,7 @@ function buildCalFeedEvents() {
         });
       } else {
         // No times in the roster: all-day event, so it still shows up
-        events.push({
+        push({
           uid: `${ds}-${assign}`, cat, allDay: true,
           date: ds, endDate: _calNextDs(ds),
           title: `${name} (${cat === 'late' ? 'Late' : 'Early'})`,
@@ -113,23 +157,7 @@ function buildCalFeedEvents() {
     try { tl = getDutyTimeline(ds); } catch (e) {}
     if (!tl || tl.kind !== 'FLIGHTS') continue;
     const cat = _calCategory(ds, assign, detail);
-
-    const n = tl.flights.length;
-    tl.flights.forEach((f, k) => {
-      const arrTag = f.arrIsActual ? 'ACT' : 'EST';
-      const note = [
-        k === 0 ? `Report ${tl.report}` : null,
-        `Sector ${k + 1}/${n} · ${tl.flights.map(x => x.route).join(' · ')}`,
-        `Landing ${arrTag} ${f.arr}`,
-      ].filter(Boolean).join('\n');
-      events.push({
-        uid: `${ds}-${k}-${f.route}`, cat,
-        start: f.depAt.toISOString(), end: f.arrAt.toISOString(),
-        title: `${f.from}→${f.to} ${f.dep}–${f.arr}`,
-        loc: f.from,
-        note,
-      });
-    });
+    _calFlightPhases(ds, tl, cat, lastEnd).forEach(push);
   }
   return events.slice(0, 600);
 }
@@ -203,8 +231,8 @@ function renderCalFeedSettings() {
   el.innerHTML = `
     <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
       Your roster in the iPhone Calendar and on the Apple Watch face, always up to date:
-      flights (one event per sector), HSBY, Airport Duty and leave (AL, VTO, Sick, UL, PL, Swap).
-      Italian time. When the roster changes, the calendar updates by itself.
+      flight days step by step (Report until report time, then each departure until 10 min after, then each landing, so the Watch shows one thing at a time), HSBY, Airport Duty and leave (AL, VTO, Sick, UL, PL, Swap).
+      Italian time. When the roster or a landing time changes, the calendar updates by itself (the iPhone fetches it every 15 min–1 h).
     </div>
     ${on ? `
       <div style="font-size:12px;color:var(--text3);margin-bottom:10px">On · updated ${last}</div>
