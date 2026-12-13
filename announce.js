@@ -10,7 +10,7 @@
 // To TURN IT OFF for everyone, set APPEAL_ACTIVE = false (or remove this file)
 // and ship an app update — there's no per-user "seen" flag anymore.
 
-const APPEAL_ACTIVE = true;                 // flip to false to stop showing it
+const APPEAL_ACTIVE = false;                // flip to false to stop showing it
 const APPEAL_WA_NUMBER = '393407894585';
 
 // Message pre-filled in WhatsApp when a colleague taps the button. They still
