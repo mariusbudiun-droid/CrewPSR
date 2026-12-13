@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
    CREWPSR — THEMES
    Each theme has: light (default), dark, system (media query)
-   Usage: data-theme="ocean|midnight|sunset|forest|rose|slate"
+   Usage: data-theme="ocean|midnight|sunset|forest|rose|slate|amber|lavender|glass"
+          data-glass="1" adds the Liquid Glass layer to any theme
           data-mode="light|dark|system"
    ══════════════════════════════════════════════════════════════ */
 
@@ -1504,4 +1505,162 @@ body.marius-mode .topbar-logo span {
   text-transform: uppercase;
   color: var(--text3);
   margin-top: 2px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   9. LIQUID GLASS — iOS 27 style
+   Palette for data-theme="glass". The glass layer itself (below)
+   is driven by data-glass="1", which applyTheme() sets for this
+   theme and for any other theme when Settings → Glass effect is on.
+   ══════════════════════════════════════════════════════════════ */
+[data-theme="glass"][data-mode="light"],
+[data-theme="glass"]:not([data-mode="dark"]) {
+  --bg:       #e8edf7; --bg2:      #dde4f1; --bg3:      #d0d9ea;
+  --surface:  #ffffff; --blue:     #007aff; --blue2:    #0a84ff;
+  --blue-lt:  #e3efff; --sky:      #5ac8fa;
+  --text:     #1c1c1e; --text2:    #4a4a52; --text3:    #8e8e93;
+  --border:   #e3e3ea; --border2:  #c7c7cc;
+  --early:    #007aff; --early-lt: #e3efff;
+  --late:     #af52de; --late-lt:  #f4e8fb;
+}
+[data-theme="glass"][data-mode="dark"] {
+  --bg:       #05060a; --bg2:      #111218; --bg3:      #1b1c24;
+  --surface:  #1c1c22; --blue:     #0a84ff; --blue2:    #409cff;
+  --blue-lt:  #0c2442; --sky:      #64d2ff;
+  --yellow:   #ffd60a; --yellow-lt:#2a2400;
+  --green:    #30d158; --green-lt: #0a2814;
+  --red:      #ff453a; --red-lt:   #2c0c0a;
+  --text:     #f5f5f7; --text2:    #aeaeb2; --text3:    #636366;
+  --border:   #2c2c34; --border2:  #3a3a42;
+  --early:    #409cff; --early-lt: #0c2442;
+  --late:     #bf5af2; --late-lt:  #2a0f3a;
+  --off:      #30d158; --off-lt:   #0a2814;
+  --shadow:   0 1px 3px rgba(0,0,0,0.4); --shadow2: 0 4px 16px rgba(0,0,0,0.5);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="glass"][data-mode="system"] {
+    --bg:#05060a; --bg2:#111218; --bg3:#1b1c24; --surface:#1c1c22;
+    --blue:#0a84ff; --blue2:#409cff; --blue-lt:#0c2442; --sky:#64d2ff;
+    --yellow:#ffd60a; --yellow-lt:#2a2400; --green:#30d158; --green-lt:#0a2814;
+    --red:#ff453a; --red-lt:#2c0c0a;
+    --text:#f5f5f7; --text2:#aeaeb2; --text3:#636366;
+    --border:#2c2c34; --border2:#3a3a42;
+    --early:#409cff; --early-lt:#0c2442; --late:#bf5af2; --late-lt:#2a0f3a;
+    --off:#30d158; --off-lt:#0a2814;
+    --shadow:0 1px 3px rgba(0,0,0,0.4); --shadow2:0 4px 16px rgba(0,0,0,0.5);
+  }
+}
+[data-theme="glass"] .today-hero {
+  background: linear-gradient(135deg, rgba(0,122,255,0.88) 0%, rgba(88,86,214,0.85) 60%, rgba(175,82,222,0.82) 100%);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GLASS LAYER — any theme with data-glass="1"
+   Performance (iPhone): real blur (backdrop-filter) only on the few
+   fixed layers that have content moving behind them: bottom bar,
+   modals and the More drawer. Cards sit on a static gradient, so
+   they only need translucency + a light edge, which costs nothing.
+   ══════════════════════════════════════════════════════════════ */
+html[data-glass="1"] {
+  /* capture the theme's solid colours before body makes them translucent */
+  --glass-solid:  var(--surface);
+  --glass-line:   var(--border);
+  --glass-edge:   rgba(255,255,255,0.65);
+  --glass-hi:     rgba(255,255,255,0.85);
+  --glass-shadow: 0 6px 24px rgba(31,38,68,0.10);
+  --glass-alpha:  58%;
+}
+html[data-glass="1"][data-mode="dark"] {
+  --glass-edge:   rgba(255,255,255,0.13);
+  --glass-hi:     rgba(255,255,255,0.20);
+  --glass-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  --glass-alpha:  55%;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-glass="1"][data-mode="system"] {
+    --glass-edge:   rgba(255,255,255,0.13);
+    --glass-hi:     rgba(255,255,255,0.20);
+    --glass-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    --glass-alpha:  55%;
+  }
+}
+
+[data-glass="1"] body {
+  --surface: color-mix(in srgb, var(--glass-solid) var(--glass-alpha), transparent);
+  --border:  color-mix(in srgb, var(--glass-line) 70%, transparent);
+  background:
+    radial-gradient(circle at 12% 8%,  color-mix(in srgb, var(--sky)  45%, transparent) 0, transparent 46%),
+    radial-gradient(circle at 92% 34%, color-mix(in srgb, var(--late) 32%, transparent) 0, transparent 44%),
+    radial-gradient(circle at 20% 78%, color-mix(in srgb, var(--blue) 30%, transparent) 0, transparent 48%),
+    radial-gradient(circle at 85% 96%, color-mix(in srgb, var(--off)  22%, transparent) 0, transparent 40%),
+    var(--bg);
+}
+[data-glass="1"] .screen { background: transparent; }
+
+/* Glass panels: translucent fill comes from --surface, add the light edge */
+[data-glass="1"] .card,
+[data-glass="1"] .swap-card,
+[data-glass="1"] .crew-roster-card,
+[data-glass="1"] .info-tile,
+[data-glass="1"] .marius-tile,
+[data-glass="1"] .flight-segment,
+[data-glass="1"] [style*="background:var(--surface)"] {
+  border-color: var(--glass-edge) !important;
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow);
+}
+[data-glass="1"] .card { border-radius: 20px; }
+
+[data-glass="1"] .topbar {
+  background: color-mix(in srgb, var(--glass-solid) 45%, transparent);
+  border-bottom: 1px solid var(--glass-edge);
+  box-shadow: none;
+}
+
+/* Floating tab bar */
+[data-glass="1"] .bottom-nav {
+  bottom: max(10px, calc(env(safe-area-inset-bottom) - 8px));
+  width: calc(100% - 24px);
+  max-width: 456px;
+  padding: 5px;
+  border-radius: 30px;
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb, var(--glass-solid) 52%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 10px 30px rgba(0,0,0,0.18);
+}
+[data-glass="1"] .nav-btn { padding: 7px 0 6px; border-radius: 24px; transition: color .2s, background .2s; }
+[data-glass="1"] .nav-btn.active { background: color-mix(in srgb, var(--blue) 15%, transparent); }
+[data-glass="1"] .screen { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+[data-glass="1"] #mariusBadge { bottom: calc(82px + env(safe-area-inset-bottom)); }
+
+/* Modals / sheets */
+[data-glass="1"] .modal-backdrop { background: rgba(0,0,0,0.22); }
+[data-glass="1"] .modal {
+  background: color-mix(in srgb, var(--glass-solid) 80%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-radius: 28px 28px 0 0;
+  border-top: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+
+/* Controls */
+[data-glass="1"] input,
+[data-glass="1"] select,
+[data-glass="1"] textarea {
+  background: color-mix(in srgb, var(--glass-solid) 50%, transparent);
+  border-color: var(--glass-edge);
+}
+[data-glass="1"] select option { background: var(--glass-solid); }
+[data-glass="1"] .btn {
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 14px rgba(0,0,0,0.12);
+}
+
+/* Hero: keep the colour, add the glass rim */
+[data-glass="1"] .today-hero {
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 10px 30px rgba(0,0,0,0.18);
 }
