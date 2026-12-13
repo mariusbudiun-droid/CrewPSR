@@ -11,11 +11,11 @@
 
 const RELEASES = [
   {
-    version: '1.15.1',
+    version: '1.15.2',
     date: 'Dec 2026',
     title: 'Schedule PDF as a table',
     notes: [
-      "📄 Schedule → PDF is now one landscape page: a table with the days across and A1/A2 Early/Late down, with report times and all flights",
+      "📄 Schedule → PDF is now one landscape page: a table with the days across and Early then Late down (A1, A2), with report times and all flights",
     ],
   },
   {
