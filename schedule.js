@@ -275,8 +275,13 @@ const SCHEDULE_V4 = {
         ]
       },
       a2: {
-        reportEarly: "",
-        early: [],
+        reportEarly: "06:20",
+        early: [
+          { route:"PSR-TIA", dep:"07:05", arr:"08:20" },
+          { route:"TIA-PSR", dep:"08:45", arr:"10:05" },
+          { route:"PSR-OTP", dep:"10:30", arr:"12:20" },
+          { route:"OTP-PSR", dep:"12:45", arr:"14:35" },
+        ],
         reportLate: "15:30",
         late: [
           { route:"PSR-MXP", dep:"16:15", arr:"17:35" },
@@ -350,8 +355,11 @@ const SCHEDULE_V4 = {
           { route:"PSR-STN", dep:"09:25", arr:"12:00" },
           { route:"STN-PSR", dep:"12:25", arr:"14:50" },
         ],
-        reportLate: "",
-        late: []
+        reportLate: "14:55",
+        late: [
+          { route:"PSR-STN", dep:"15:40", arr:"18:15" },
+          { route:"STN-PSR", dep:"18:40", arr:"21:05" },
+        ]
       },
       a2: {
         reportEarly: "06:40",
@@ -386,8 +394,13 @@ const SCHEDULE_V4 = {
         ]
       },
       a2: {
-        reportEarly: "",
-        early: [],
+        reportEarly: "06:40",
+        early: [
+          { route:"PSR-KRK", dep:"07:25", arr:"09:15" },
+          { route:"KRK-PSR", dep:"09:40", arr:"11:30" },
+          { route:"PSR-TRN", dep:"12:00", arr:"13:20" },
+          { route:"TRN-PSR", dep:"13:45", arr:"15:00" },
+        ],
         reportLate: "",
         late: []
       },
