@@ -8,6 +8,7 @@ const THEMES = [
   { id: 'slate',    label: '🩶 Slate'       },
   { id: 'amber',    label: '🌟 Amber'       },
   { id: 'lavender', label: '💜 Lavender'    },
+  { id: 'glass',    label: '🫧 iOS 27 Liquid Glass' },
 ];
 
 function setTheme(theme, mode) {
@@ -18,11 +19,21 @@ function setTheme(theme, mode) {
   renderSettings();
 }
 
+// Glass effect: always on for the Liquid Glass theme, optional for the others.
+function setGlass(on) {
+  APP.glass = !!on;
+  save();
+  applyTheme();
+  renderSettings();
+}
+
 function applyTheme() {
   const name = APP.themeName || 'ocean';
   const mode = APP.themeMode || 'system';
+  const glass = name === 'glass' || !!APP.glass;
   document.documentElement.setAttribute('data-theme', name);
   document.documentElement.setAttribute('data-mode',  mode);
+  document.documentElement.setAttribute('data-glass', glass ? '1' : '0');
 }
 
 // Listen for OS-level dark/light mode changes (iOS sunset/sunrise auto-switch)
@@ -52,6 +63,16 @@ function renderSettings() {
   if (tSel) tSel.value = APP.themeName || 'ocean';
   const mSel = document.getElementById('themeModeSelect');
   if (mSel) mSel.value = APP.themeMode || 'system';
+  const gChk = document.getElementById('glassToggle');
+  if (gChk) {
+    const isGlassTheme = (APP.themeName || 'ocean') === 'glass';
+    gChk.checked  = isGlassTheme || !!APP.glass;
+    gChk.disabled = isGlassTheme;
+    const gSub = document.getElementById('glassToggleSub');
+    if (gSub) gSub.textContent = isGlassTheme
+      ? 'Always on with Liquid Glass'
+      : 'Translucent glass cards and floating tab bar';
+  }
 }
 
 function changeSetting(type) {

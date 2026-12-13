@@ -360,6 +360,7 @@
             <option value="slate">🩶 Slate</option>
             <option value="amber">🌟 Amber</option>
             <option value="lavender">💜 Lavender</option>
+            <option value="glass">🫧 iOS 27 Liquid Glass</option>
           </select>
           <select id="themeModeSelect" onchange="setTheme(undefined, this.value)"
             style="margin-bottom:0;padding:7px 10px;font-size:13px;font-weight:600">
@@ -368,6 +369,10 @@
             <option value="dark">Dark</option>
           </select>
         </div>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;cursor:pointer">
+          <div><div class="setting-label">🫧 Glass effect</div><div class="setting-sub" id="glassToggleSub">Translucent glass cards and floating tab bar</div></div>
+          <input type="checkbox" id="glassToggle" onchange="setGlass(this.checked)" style="width:20px;height:20px;margin:0;flex-shrink:0">
+        </label>
       </div>
     </div>
 
@@ -770,6 +775,7 @@ if ('serviceWorker' in navigator) {
       const mode = d.themeMode || d.theme || 'system';
       document.documentElement.setAttribute('data-theme', name);
       document.documentElement.setAttribute('data-mode',  mode);
+      document.documentElement.setAttribute('data-glass', (name === 'glass' || d.glass) ? '1' : '0');
       return;
     }
   } catch(e) {}
