@@ -11,6 +11,14 @@
 
 const RELEASES = [
   {
+    version: '1.14.2',
+    date: 'Dec 2026',
+    title: 'Fixed: More page scrolling',
+    notes: [
+      "🐛 The More page scrolls again, so you can reach every item on smaller iPhones",
+    ],
+  },
+  {
     version: '1.14.1',
     date: 'Dec 2026',
     title: "What's new button",

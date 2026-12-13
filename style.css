@@ -1691,3 +1691,8 @@ html[data-glass="1"][data-mode="dark"] {
   border-color: var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-shadow);
 }
+
+/* More: the menu card has overflow:hidden (rounded corners), so as a flex
+   item it shrank to the screen height and clipped the last rows instead of
+   letting the screen scroll. Keep children at their natural height. */
+#screen-more > * { flex-shrink: 0; }
