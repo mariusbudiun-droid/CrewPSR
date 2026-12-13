@@ -11,6 +11,15 @@
 
 const RELEASES = [
   {
+    version: '1.13.1',
+    date: 'Dec 2026',
+    title: 'Early and Late calendars',
+    notes: [
+      "🎨 Automatic calendar split in two, CrewPSR Early and CrewPSR Late, so each can have its own colour: Settings → Automatic calendar → Subscribe Early / Subscribe Late",
+      "☎️ HSBY and Airport Duty are in the calendar too, with their times (Italian time)",
+    ],
+  },
+  {
     version: '1.13.0',
     date: 'Dec 2026',
     title: 'Automatic calendar',

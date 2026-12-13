@@ -21,9 +21,41 @@ function _calToken() {
   return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function calFeedUrl(scheme = 'webcal') {
+function calFeedUrl(scheme = 'webcal', kind = '') {
   if (!APP.calFeed?.token) return '';
-  return `${scheme}://${location.host}/api/calendar?t=${APP.calFeed.token}`;
+  return `${scheme}://${location.host}/api/calendar?t=${APP.calFeed.token}${kind ? '&k=' + kind : ''}`;
+}
+
+// 'early' | 'late' — same rules as the .ics export (_classifyDay in ical-export.js)
+function _calCategory(ds, assign, detail) {
+  if (assign === 'A1E' || assign === 'A2E') return 'early';
+  if (assign === 'A1L' || assign === 'A2L') return 'late';
+  if (detail?.shiftType === 'early' || detail?.shiftType === 'late') return detail.shiftType;
+  const toM = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const spans = [];
+  if (assign === 'CUSTOM') (APP.customFlights?.[ds] || []).forEach(f => { if (f.dep && f.arr) spans.push([f.dep, f.arr]); });
+  else if (detail?.start && detail?.end) spans.push([detail.start, detail.end]);
+  if (spans.length) {
+    let before = 0, after = 0;
+    for (const [a, b] of spans) {
+      let s = toM(a), e = toM(b);
+      if (e <= s) e += 1440;
+      before += Math.max(0, Math.min(e, 720) - s);
+      after += Math.max(0, e - Math.max(s, 720));
+    }
+    return after > before ? 'late' : 'early';
+  }
+  if (detail?.start) return toM(detail.start) >= 720 ? 'late' : 'early';
+  try {
+    const t = shiftType(cycleDay(APP.roster, ds));
+    if (t === 'late') return 'late';
+  } catch (e) {}
+  return 'early';
+}
+
+function _calNextDs(ds) {
+  const [y, m, d] = ds.split('-').map(Number);
+  return toDateStr(new Date(y, m - 1, d + 1));
 }
 
 function buildCalFeedEvents() {
@@ -32,23 +64,40 @@ function buildCalFeedEvents() {
     const d = new Date();
     d.setDate(d.getDate() + i);
     const ds = toDateStr(d);
-    let tl = null;
-    try { tl = getDutyTimeline(ds); } catch (e) {}
-    if (!tl) continue;
+    const assign = APP.assignments?.[ds];
+    if (!assign) continue;
+    const detail = APP.assignDetails?.[ds];
 
-    if (tl.kind === 'HSBY' || tl.kind === 'AD') {
-      const end = APP.assignDetails?.[ds]?.end;
-      let endAt = end ? romeTime(ds, end) : new Date(tl.startAt.getTime() + 8 * 3600000);
-      if (endAt <= tl.startAt) endAt = new Date(endAt.getTime() + 864e5);
-      const name = tl.kind === 'HSBY' ? 'HSBY' : 'Airport Duty';
-      events.push({
-        uid: `${ds}-${tl.kind}`,
-        start: tl.startAt.toISOString(), end: endAt.toISOString(),
-        title: `${name} ${tl.start}${end ? '–' + end : ''}`,
-        loc: 'PSR',
-      });
+    if (assign === 'HSBY' || assign === 'AD') {
+      const cat = _calCategory(ds, assign, detail);
+      const name = assign === 'HSBY' ? 'HSBY' : 'Airport Duty';
+      const start = detail?.start, end = detail?.end;
+      if (start && start.includes(':')) {
+        const startAt = romeTime(ds, start);
+        let endAt = end && end.includes(':') ? romeTime(ds, end) : new Date(startAt.getTime() + 8 * 3600000);
+        if (endAt <= startAt) endAt = new Date(endAt.getTime() + 864e5);
+        events.push({
+          uid: `${ds}-${assign}`, cat,
+          start: startAt.toISOString(), end: endAt.toISOString(),
+          title: `${name} ${start}${end ? '–' + end : ''}`,
+          loc: 'PSR',
+        });
+      } else {
+        // No times in the roster: all-day event, so it still shows up
+        events.push({
+          uid: `${ds}-${assign}`, cat, allDay: true,
+          date: ds, endDate: _calNextDs(ds),
+          title: `${name} (${cat === 'late' ? 'Late' : 'Early'})`,
+          loc: 'PSR',
+        });
+      }
       continue;
     }
+
+    let tl = null;
+    try { tl = getDutyTimeline(ds); } catch (e) {}
+    if (!tl || tl.kind !== 'FLIGHTS') continue;
+    const cat = _calCategory(ds, assign, detail);
 
     const n = tl.flights.length;
     tl.flights.forEach((f, k) => {
@@ -59,7 +108,7 @@ function buildCalFeedEvents() {
         `Landing ${arrTag} ${f.arr}`,
       ].filter(Boolean).join('\n');
       events.push({
-        uid: `${ds}-${k}-${f.route}`,
+        uid: `${ds}-${k}-${f.route}`, cat,
         start: f.depAt.toISOString(), end: f.arrAt.toISOString(),
         title: `${f.from}→${f.to} ${f.dep}–${f.arr}`,
         loc: f.from,
@@ -102,11 +151,10 @@ async function calFeedEnable() {
     return renderCalFeedSettings();
   }
   renderCalFeedSettings();
-  location.href = calFeedUrl('webcal');
 }
 
 async function calFeedDisable() {
-  if (!confirm('Turn off the automatic calendar? The subscribed calendar on your iPhone will become empty. You can then delete it in Calendar → Calendars.')) return;
+  if (!confirm('Turn off the automatic calendar? The subscribed calendars on your iPhone will become empty. You can then delete them in Calendar → Calendars.')) return;
   const token = APP.calFeed?.token;
   APP.calFeed = null;
   save();
@@ -114,8 +162,8 @@ async function calFeedDisable() {
   renderCalFeedSettings();
 }
 
-async function calFeedCopy() {
-  const url = calFeedUrl('https');
+async function calFeedCopy(kind) {
+  const url = calFeedUrl('https', kind);
   try { await navigator.clipboard.writeText(url); alert('Link copied.'); }
   catch (e) { prompt('Copy this link:', url); }
 }
@@ -130,14 +178,17 @@ function renderCalFeedSettings() {
   el.innerHTML = `
     <div class="setting-row" style="padding:13px 16px;border:none">
       <div><div class="setting-label">⌚️ Automatic calendar</div>
-        <div class="setting-sub">${on ? `On · updated ${last}` : 'Flights in iPhone Calendar and on the Apple Watch face, always up to date'}</div></div>
+        <div class="setting-sub">${on ? `On · updated ${last}` : 'Flights, HSBY and AD in iPhone Calendar and on the Apple Watch face, always up to date'}</div></div>
       <button class="btn ${on ? 'secondary' : ''}" style="width:auto;margin:0;padding:7px 14px;font-size:13px"
-        onclick="${on ? 'calFeedDisable()' : 'calFeedEnable()'}">${on ? 'Turn off' : 'Subscribe'}</button>
+        onclick="${on ? 'calFeedDisable()' : 'calFeedEnable()'}">${on ? 'Turn off' : 'Turn on'}</button>
     </div>
     ${on ? `
-      <div style="padding:10px 16px 13px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button class="btn secondary" style="margin:0" onclick="location.href=calFeedUrl('webcal')">Subscribe again</button>
-        <button class="btn secondary" style="margin:0" onclick="calFeedCopy()">Copy link</button>
+      <div style="padding:10px 16px 4px;border-top:1px solid var(--border);font-size:12px;color:var(--text2);line-height:1.5">
+        Subscribe to both: two calendars, so you can give Early and Late their own colour.
+      </div>
+      <div style="padding:6px 16px 13px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="btn" style="margin:0" onclick="location.href=calFeedUrl('webcal','early')">🌅 Subscribe Early</button>
+        <button class="btn" style="margin:0" onclick="location.href=calFeedUrl('webcal','late')">🌙 Subscribe Late</button>
       </div>` : ''}
   `;
 }

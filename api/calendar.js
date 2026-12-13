@@ -34,7 +34,8 @@ function fold(line) {
   return out.join('\r\n ');
 }
 
-export function buildIcs(events, updatedAt) {
+export function buildIcs(events, updatedAt, kind = '') {
+  const calName = kind === 'early' ? 'CrewPSR Early' : kind === 'late' ? 'CrewPSR Late' : 'CrewPSR ✈️';
   const stamp = icsUtc(updatedAt || new Date().toISOString());
   const lines = [
     'BEGIN:VCALENDAR',
@@ -42,24 +43,33 @@ export function buildIcs(events, updatedAt) {
     'PRODID:-//CrewPSR//Flights//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:CrewPSR ✈️',
+    `X-WR-CALNAME:${calName}`,
     'X-WR-TIMEZONE:Europe/Rome',
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
   ];
+  const ymd = s => (/^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.replace(/-/g, '') : null);
   for (const e of events || []) {
-    const start = icsUtc(e.start), end = icsUtc(e.end);
-    if (!start || !end || !e.uid) continue;
+    if (!e.uid || (kind && e.cat !== kind)) continue;
+    let when;
+    if (e.allDay) {
+      const d = ymd(e.date), d2 = ymd(e.endDate);
+      if (!d || !d2) continue;
+      when = [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`];
+    } else {
+      const start = icsUtc(e.start), end = icsUtc(e.end);
+      if (!start || !end) continue;
+      when = [`DTSTART:${start}`, `DTEND:${end}`];
+    }
     lines.push(
       'BEGIN:VEVENT',
       `UID:${esc(e.uid)}@crewpsr`,
       `DTSTAMP:${stamp}`,
-      `DTSTART:${start}`,
-      `DTEND:${end}`,
+      ...when,
       `SUMMARY:${esc(e.title)}`,
       ...(e.loc ? [`LOCATION:${esc(e.loc)}`] : []),
       ...(e.note ? [`DESCRIPTION:${esc(e.note)}`] : []),
-      'TRANSP:OPAQUE',
+      e.allDay ? 'TRANSP:TRANSPARENT' : 'TRANSP:OPAQUE',
       'END:VEVENT',
     );
   }
@@ -69,6 +79,7 @@ export function buildIcs(events, updatedAt) {
 
 export default async function handler(req, res) {
   const token = String(req.query?.t || '').replace(/\.ics$/i, '');
+  const kind = ['early', 'late'].includes(req.query?.k) ? req.query.k : '';
   if (!/^[A-Za-z0-9_-]{24,64}$/.test(token)) return res.status(404).send('Not found');
 
   try {
@@ -82,9 +93,9 @@ export default async function handler(req, res) {
     if (!feed) return res.status(404).send('Not found');
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', 'inline; filename="crewpsr.ics"');
+    res.setHeader('Content-Disposition', `inline; filename="crewpsr${kind ? '-' + kind : ''}.ics"`);
     res.setHeader('Cache-Control', 'no-store, max-age=0');
-    return res.status(200).send(buildIcs(feed.events, feed.updated_at));
+    return res.status(200).send(buildIcs(feed.events, feed.updated_at, kind));
   } catch (e) {
     return res.status(500).send('Error');
   }
