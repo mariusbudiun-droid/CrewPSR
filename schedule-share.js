@@ -47,7 +47,7 @@
 
   // ── PDF builder ──────────────────────────────────────────────
   // One A4 landscape page: a table with the days as columns and
-  // A1/A2 Early/Late as rows. Each cell = report time + flights.
+  // Early (A1, A2) then Late (A1, A2) as rows. Each cell = report time + flights.
   function buildPdf(jsPDF) {
     const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
 
@@ -73,8 +73,8 @@
     // ── Table geometry ──
     const ROWS = [
       { label: 'A1', sub: 'Early', plane: 'a1', rep: 'reportEarly', fl: 'early' },
-      { label: 'A1', sub: 'Late',  plane: 'a1', rep: 'reportLate',  fl: 'late'  },
       { label: 'A2', sub: 'Early', plane: 'a2', rep: 'reportEarly', fl: 'early' },
+      { label: 'A1', sub: 'Late',  plane: 'a1', rep: 'reportLate',  fl: 'late'  },
       { label: 'A2', sub: 'Late',  plane: 'a2', rep: 'reportLate',  fl: 'late'  },
     ];
     const HEAD_H = 8;
@@ -144,7 +144,7 @@
     doc.setLineWidth(0.25);
     for (let r = 0; r <= ROWS.length; r++) {
       const ly = tableTop + HEAD_H + r * ROW_H;
-      doc.setLineWidth(r === 2 ? 0.7 : 0.25);   // thicker line between A1 and A2
+      doc.setLineWidth(r === 2 ? 0.7 : 0.25);   // thicker line between Early and Late
       doc.line(M, ly, PAGE_W - M, ly);
     }
     doc.setLineWidth(0.25);
