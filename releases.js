@@ -11,6 +11,15 @@
 
 const RELEASES = [
   {
+    version: '1.14.2',
+    date: 'Dec 2026',
+    title: 'More page fix, bigger What\'s new',
+    notes: [
+      "🐛 The More page scrolls again, so you can reach every item on smaller iPhones",
+      "✨ Bigger 'What's new' button, now at the bottom of the Home screen",
+    ],
+  },
+  {
     version: '1.14.1',
     date: 'Dec 2026',
     title: "What's new button",
