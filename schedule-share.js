@@ -46,126 +46,122 @@
   }
 
   // ── PDF builder ──────────────────────────────────────────────
+  // One A4 landscape page: a table with the days as columns and
+  // A1/A2 Early/Late as rows. Each cell = report time + flights.
   function buildPdf(jsPDF) {
-    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
 
-    const PAGE_W = 210, PAGE_H = 297;
-    const M = 12;                 // margin
-    const COL_W = (PAGE_W - M * 2 - 6) / 2;   // two columns + 6mm gutter
-    const COL_X = [M, M + COL_W + 6];
-    const BOTTOM = PAGE_H - 14;
-
-    let y = M;
-
-    function newPage() {
-      doc.addPage();
-      y = M;
-    }
+    const PAGE_W = 297, PAGE_H = 210;
+    const M = 10;
+    const LABEL_W = 20;
+    const COL_W = (PAGE_W - M * 2 - LABEL_W) / 7;
+    const BLUE = [45, 90, 200];
 
     // ── Header ──
+    let y = M + 5;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(17);
+    doc.setFontSize(16);
     doc.setTextColor(30, 30, 40);
-    doc.text('CrewPSR — Weekly Flight Schedule', M, y + 5);
-    y += 10;
-
+    doc.text('CrewPSR — Weekly Flight Schedule', M, y);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
+    doc.setFontSize(9);
     doc.setTextColor(110, 110, 125);
-    const sub = `Pescara (PSR)  ·  ${SCHEDULE.version}  ·  ${SCHEDULE.period}`;
-    doc.text(sub, M, y);
+    doc.text(`Pescara (PSR)  ·  ${SCHEDULE.version}  ·  ${SCHEDULE.period}  ·  Italian time  ·  Report = 45 min before first departure`,
+      PAGE_W - M, y, { align: 'right' });
     y += 5;
-    doc.text('Report = 45 min before first departure  ·  Times shown as published', M, y);
-    y += 6;
 
-    doc.setDrawColor(220, 220, 230);
-    doc.line(M, y, PAGE_W - M, y);
-    y += 6;
+    // ── Table geometry ──
+    const ROWS = [
+      { label: 'A1', sub: 'Early', plane: 'a1', rep: 'reportEarly', fl: 'early' },
+      { label: 'A1', sub: 'Late',  plane: 'a1', rep: 'reportLate',  fl: 'late'  },
+      { label: 'A2', sub: 'Early', plane: 'a2', rep: 'reportEarly', fl: 'early' },
+      { label: 'A2', sub: 'Late',  plane: 'a2', rep: 'reportLate',  fl: 'late'  },
+    ];
+    const HEAD_H = 8;
+    const tableTop = y;
+    const tableBottom = PAGE_H - 12;
+    const ROW_H = (tableBottom - tableTop - HEAD_H) / ROWS.length;
+    const colX = i => M + LABEL_W + i * COL_W;
 
-    // ── Helper: draw one aircraft column, returns the height used ──
-    function drawAircraft(x, yTop, label, plane) {
-      let cy = yTop;
+    // Day header row
+    doc.setFillColor(...BLUE);
+    doc.rect(M, tableTop, PAGE_W - M * 2, HEAD_H, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(255, 255, 255);
+    WEEK.forEach((d, i) => doc.text(d.name, colX(i) + COL_W / 2, tableTop + 5.4, { align: 'center' }));
 
+    // Body rows
+    ROWS.forEach((row, r) => {
+      const ry = tableTop + HEAD_H + r * ROW_H;
+      const late = row.sub === 'Late';
+      // Row background (Early light, Late a bit darker)
+      doc.setFillColor(...(late ? [236, 240, 250] : [250, 251, 254]));
+      doc.rect(M, ry, PAGE_W - M * 2, ROW_H, 'F');
+
+      // Row label
       doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(...BLUE);
+      doc.text(row.label, M + LABEL_W / 2, ry + ROW_H / 2 - 1, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
-      doc.setTextColor(45, 90, 200);
-      doc.text(label, x, cy);
-      cy += 4.4;
+      doc.setTextColor(90, 90, 105);
+      doc.text(row.sub, M + LABEL_W / 2, ry + ROW_H / 2 + 4, { align: 'center' });
 
-      function block(title, reportTime, flights) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.6);
-        doc.setTextColor(80, 80, 95);
-        doc.text(`${title} — Report ${reportTime || '—'}`, x, cy);
-        cy += 3.9;
-
-        doc.setFont('courier', 'normal');
-        doc.setFontSize(7.8);
-        doc.setTextColor(35, 35, 45);
-        (flights || []).forEach(f => {
-          const route = (f.route || '').padEnd(9, ' ');
-          doc.text(`${route} ${f.dep || '--:--'} - ${f.arr || '--:--'}`, x + 1.5, cy);
-          cy += 3.7;
-        });
-        if (!flights || flights.length === 0) {
+      WEEK.forEach((d, i) => {
+        const plane = ((SCHEDULE.days[d.key] || {})[row.plane]) || {};
+        const flights = plane[row.fl] || [];
+        const x = colX(i) + 2;
+        let cy = ry + 6.5;
+        if (!flights.length) {
           doc.setFont('helvetica', 'italic');
-          doc.setFontSize(7.5);
-          doc.setTextColor(150, 150, 160);
-          doc.text('no flights', x + 1.5, cy);
-          cy += 3.7;
+          doc.setFontSize(8.5);
+          doc.setTextColor(165, 165, 175);
+          doc.text('—', colX(i) + COL_W / 2, ry + ROW_H / 2 + 1, { align: 'center' });
+          return;
         }
-        cy += 1.6;
-      }
-
-      block('Morning', plane && plane.reportEarly, plane && plane.early);
-      block('Evening', plane && plane.reportLate,  plane && plane.late);
-
-      return cy - yTop;
-    }
-
-    // ── One block per day ──
-    WEEK.forEach(day => {
-      const sched = SCHEDULE.days[day.key] || {};
-      const a1 = sched.a1, a2 = sched.a2;
-
-      // Rough height needed for this day: header + tallest of the two columns
-      const rows = Math.max(
-        (a1 ? (a1.early || []).length + (a1.late || []).length : 0),
-        (a2 ? (a2.early || []).length + (a2.late || []).length : 0)
-      );
-      const needed = 8 + 4.4 + (2 * 5.5) + rows * 3.7 + 6;
-      if (y + needed > BOTTOM) newPage();
-
-      // Day header bar
-      doc.setFillColor(45, 90, 200);
-      doc.rect(M, y, PAGE_W - M * 2, 6.4, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(255, 255, 255);
-      doc.text(day.name, M + 2.5, y + 4.5);
-      y += 9.5;
-
-      const h1 = drawAircraft(COL_X[0], y, 'Aereo 1', a1);
-      const h2 = drawAircraft(COL_X[1], y, 'Aereo 2', a2);
-      y += Math.max(h1, h2) + 3.5;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(30, 30, 40);
+        doc.text(`Report ${plane[row.rep] || '—'}`, x, cy);
+        cy += 6.5;
+        flights.forEach(f => {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(35, 35, 45);
+          doc.text(f.route || '', x, cy);
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(70, 70, 85);
+          doc.text(`${f.dep || '--:--'}–${f.arr || '--:--'}`, colX(i) + COL_W - 2, cy, { align: 'right' });
+          cy += 5.8;
+        });
+      });
     });
 
-    // ── Footer on every page ──
-    const pages = doc.getNumberOfPages();
-    for (let p = 1; p <= pages; p++) {
-      doc.setPage(p);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.setTextColor(155, 155, 168);
-      doc.text(
-        `CrewPSR · generated ${new Date().toLocaleDateString('en-GB')}`,
-        M, PAGE_H - 8
-      );
-      doc.text(`${p} / ${pages}`, PAGE_W - M, PAGE_H - 8, { align: 'right' });
+    // Grid lines
+    doc.setDrawColor(200, 205, 220);
+    doc.setLineWidth(0.25);
+    for (let r = 0; r <= ROWS.length; r++) {
+      const ly = tableTop + HEAD_H + r * ROW_H;
+      doc.setLineWidth(r === 2 ? 0.7 : 0.25);   // thicker line between A1 and A2
+      doc.line(M, ly, PAGE_W - M, ly);
     }
+    doc.setLineWidth(0.25);
+    for (let i = 0; i <= 7; i++) doc.line(colX(i), tableTop, colX(i), tableBottom);
+    doc.line(M, tableTop, M, tableBottom);
+    doc.line(PAGE_W - M, tableTop, PAGE_W - M, tableBottom);
+
+    // Footer
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(155, 155, 168);
+    doc.text(`CrewPSR · generated ${new Date().toLocaleDateString('en-GB')}`, M, PAGE_H - 6);
+    doc.text('— = not known yet', PAGE_W - M, PAGE_H - 6, { align: 'right' });
 
     return doc;
   }
+  window._buildSchedulePdf = buildPdf;
 
   // ── Plain-text fallback (works offline) ──────────────────────
   function buildText() {
