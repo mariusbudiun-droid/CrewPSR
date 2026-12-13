@@ -13,9 +13,10 @@ const RELEASES = [
   {
     version: '1.14.2',
     date: 'Dec 2026',
-    title: 'Fixed: More page scrolling',
+    title: 'More page fix, bigger What\'s new',
     notes: [
       "🐛 The More page scrolls again, so you can reach every item on smaller iPhones",
+      "✨ Bigger 'What's new' button, now at the bottom of the Home screen",
     ],
   },
   {

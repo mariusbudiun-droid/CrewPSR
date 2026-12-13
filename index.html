@@ -149,14 +149,12 @@
 
   <!-- HOME -->
   <div class="screen active" id="screen-home">
-    <div style="position:relative;flex-shrink:0">
-      <div id="homeDots"></div>
-      <button class="whats-new-pill" onclick="showWhatsNew()" aria-label="What's new">✨ What's new</button>
-    </div>
+    <div id="homeDots"></div>
     <div id="flightCountdown" style="display:none;margin:0 16px 8px;flex-shrink:0"></div>
     <div id="homeSlider" style="position:relative; flex:1; min-height:0; overflow:hidden">
       <div id="homeSlides" style="display:flex; min-height:100%; transition:transform 0.3s ease; will-change:transform"></div>
     </div>
+    <button class="whats-new-btn" onclick="showWhatsNew()">✨ What's new</button>
   </div>
 
   <!-- CALENDAR — rebuilt entirely by calendar.js -->
