@@ -14,6 +14,11 @@
 
 const CALFEED_DAYS_BACK = 7;
 const CALFEED_DAYS_AHEAD = 62;
+// Leave shown as all-day events. Plain OFF days are never exported.
+const CALFEED_LEAVES = {
+  AL: '🌴 Annual Leave', VTO: '✋ VTO', SICK: '🤒 Sick', UL: '📄 Unpaid Leave',
+  PL: '📄 Parental Leave', SWAP: '🔄 OFF (Swap)',
+};
 
 function _calToken() {
   const a = new Uint8Array(24);
@@ -26,7 +31,8 @@ function calFeedUrl(scheme = 'webcal', kind = '') {
   return `${scheme}://${location.host}/api/calendar?t=${APP.calFeed.token}${kind ? '&k=' + kind : ''}`;
 }
 
-// 'early' | 'late' — same rules as the .ics export (_classifyDay in ical-export.js)
+// 'early' | 'late': A1E/A2E early, A1L/A2L late, else saved shiftType, else
+// which side of noon the duty spans, else the roster cycle (default early)
 function _calCategory(ds, assign, detail) {
   if (assign === 'A1E' || assign === 'A2E') return 'early';
   if (assign === 'A1L' || assign === 'A2L') return 'late';
@@ -67,6 +73,15 @@ function buildCalFeedEvents() {
     const assign = APP.assignments?.[ds];
     if (!assign) continue;
     const detail = APP.assignDetails?.[ds];
+
+    if (CALFEED_LEAVES[assign]) {
+      events.push({
+        uid: `${ds}-${assign}`, cat: _calCategory(ds, assign, detail), allDay: true,
+        date: ds, endDate: _calNextDs(ds),
+        title: CALFEED_LEAVES[assign],
+      });
+      continue;
+    }
 
     if (assign === 'HSBY' || assign === 'AD') {
       const cat = _calCategory(ds, assign, detail);
@@ -168,28 +183,43 @@ async function calFeedCopy(kind) {
   catch (e) { prompt('Copy this link:', url); }
 }
 
+// Opened from More → Automatic Calendar (uses the shared settingModal)
+function openCalFeed() {
+  const title = document.getElementById('settingModalTitle');
+  if (!title) return;
+  title.textContent = '⌚️ Automatic Calendar';
+  renderCalFeedSettings();
+  document.getElementById('settingModal').classList.add('open');
+}
+
 function renderCalFeedSettings() {
-  const el = document.getElementById('calFeedSettings');
-  if (!el) return;
+  const el = document.getElementById('settingModalBody');
+  const title = document.getElementById('settingModalTitle');
+  if (!el || !title || !title.textContent.includes('Automatic Calendar')) return;
   const on = !!APP.calFeed?.token;
   const last = APP.calFeed?.lastSync
     ? new Date(APP.calFeed.lastSync).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
     : '—';
   el.innerHTML = `
-    <div class="setting-row" style="padding:13px 16px;border:none">
-      <div><div class="setting-label">⌚️ Automatic calendar</div>
-        <div class="setting-sub">${on ? `On · updated ${last}` : 'Flights, HSBY and AD in iPhone Calendar and on the Apple Watch face, always up to date'}</div></div>
-      <button class="btn ${on ? 'secondary' : ''}" style="width:auto;margin:0;padding:7px 14px;font-size:13px"
-        onclick="${on ? 'calFeedDisable()' : 'calFeedEnable()'}">${on ? 'Turn off' : 'Turn on'}</button>
+    <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
+      Your roster in the iPhone Calendar and on the Apple Watch face, always up to date:
+      flights (one event per sector), HSBY, Airport Duty and leave (AL, VTO, Sick, UL, PL, Swap).
+      Italian time. When the roster changes, the calendar updates by itself.
     </div>
     ${on ? `
-      <div style="padding:10px 16px 4px;border-top:1px solid var(--border);font-size:12px;color:var(--text2);line-height:1.5">
-        Subscribe to both: two calendars, so you can give Early and Late their own colour.
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">On · updated ${last}</div>
+      <div style="font-size:13px;color:var(--text);font-weight:600;margin-bottom:8px">Subscribe to both (only once): Early and Late can each have their own colour.</div>
+      <button class="btn" onclick="location.href=calFeedUrl('webcal','early')">🌅 Subscribe Early</button>
+      <button class="btn" onclick="location.href=calFeedUrl('webcal','late')">🌙 Subscribe Late</button>
+      <div style="font-size:11px;color:var(--text3);line-height:1.5;margin:6px 0 14px">
+        Tip: iPhone Settings → Calendar → Accounts → Subscribed Calendars → Fetch: every 15 minutes.
+        On the Watch, add the Calendar complication to your watch face.
       </div>
-      <div style="padding:6px 16px 13px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button class="btn" style="margin:0" onclick="location.href=calFeedUrl('webcal','early')">🌅 Subscribe Early</button>
-        <button class="btn" style="margin:0" onclick="location.href=calFeedUrl('webcal','late')">🌙 Subscribe Late</button>
-      </div>` : ''}
+      <button class="btn secondary" onclick="calFeedDisable()">Turn off</button>
+    ` : `
+      <button class="btn" onclick="calFeedEnable()">Turn on</button>
+    `}
+    <button class="btn secondary" onclick="closeModal('settingModal')">Close</button>
   `;
 }
 
@@ -204,13 +234,6 @@ function renderCalFeedSettings() {
   };
 })();
 
-(function wrapRenderSettingsCal() {
-  const orig = renderSettings;
-  renderSettings = function () {
-    orig.apply(this, arguments);
-    renderCalFeedSettings();
-  };
-})();
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') calFeedSync(false);

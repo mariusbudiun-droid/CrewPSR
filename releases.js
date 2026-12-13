@@ -11,31 +11,20 @@
 
 const RELEASES = [
   {
-    version: '1.13.1',
+    version: '1.14.0',
     date: 'Dec 2026',
-    title: 'Early and Late calendars',
+    title: "What's new in December",
+    // Shown again with every update until this date, together with the newer notes.
+    stickyUntil: '2027-01-31',
     notes: [
-      "🎨 Automatic calendar split in two, CrewPSR Early and CrewPSR Late, so each can have its own colour: Settings → Automatic calendar → Subscribe Early / Subscribe Late",
-      "☎️ HSBY and Airport Duty are in the calendar too, with their times (Italian time)",
-    ],
-  },
-  {
-    version: '1.13.0',
-    date: 'Dec 2026',
-    title: 'Automatic calendar',
-    notes: [
-      "⌚️ Your flights in iPhone Calendar and on the Apple Watch face, always up to date: Settings → Automatic calendar → Subscribe (only once)",
-      "✈️ One event per sector, e.g. 'PSR→CRL 06:00–08:05'. Roster changes update it by themselves",
-    ],
-  },
-  {
-    version: '1.12.0',
-    date: 'Dec 2026',
-    title: 'Flight notifications',
-    notes: [
-      "🔔 Real notifications, even with the app closed (and on Apple Watch): 1h before report, 10 min before departure, at departure and at landing. Turn them on in Settings",
+      "🔔 Real notifications, even with the app closed and on Apple Watch: 1h before report, 10 min before departure, at departure and at landing. Turn them on in Settings (iPhone: iOS 16.4+ and CrewPSR on the Home Screen)",
       "⏱ Live countdown to landing on the Home screen. Tap the landing time to switch it from EST to ACT",
-      "📱 iPhone: needs iOS 16.4+ and CrewPSR added to the Home Screen",
+      "⌚️ Automatic Calendar: your roster in the iPhone Calendar and on the Apple Watch face, always up to date. More → Automatic Calendar → Turn on, then Subscribe Early and Subscribe Late (only once)",
+      "🎨 Two calendars, CrewPSR Early and CrewPSR Late, so each can have its own colour",
+      "✈️ One event per sector (e.g. PSR→CRL 06:00–08:05), plus HSBY and Airport Duty with their times and leave (AL, VTO, Sick, UL, PL, Swap). Italian time",
+      "🫧 New iOS 27 Liquid Glass theme: translucent glass cards, floating tab bar and blurred bars. Plus a new Glass effect switch to add glass to any other theme (Settings → Theme)",
+      "🗑 'Export to Calendar' is gone: the Automatic Calendar replaces it",
+      "🙏 No more 'help with the schedule' popup at every launch",
     ],
   },
   {
@@ -146,7 +135,16 @@ function getUnseenReleases() {
     // User on a version we don't have in our list — show only the current one.
     return RELEASES.slice(0, 1);
   }
-  return RELEASES.slice(0, idx);
+  return withSticky(RELEASES.slice(0, idx));
+}
+
+// Releases marked stickyUntil keep showing in the popup after every update
+// (below the newer notes) until that date.
+function withSticky(list) {
+  if (!list.length) return list;
+  const today = new Date().toISOString().slice(0, 10);
+  const extra = RELEASES.filter(r => r.stickyUntil && r.stickyUntil >= today && !list.includes(r));
+  return list.concat(extra);
 }
 
 function markReleasesSeen() {
