@@ -268,34 +268,38 @@ function triggerScreenshotImport() {
     _showImportOverlay('Sending to AI…\nThis can take up to 1 minute\n⚠️ Please don\'t close the app');
 
     try {
-      const base64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload  = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+      // Tall screenshots (the full Connect roster is ~3x taller than wide)
+      // get cut into overlapping pieces: one long image made the AI stop
+      // after the first weeks, so late-December/January rows were lost.
+      const pieces = await _splitRosterImage(file);
+      const today = toDateStr(new Date());
+      const role = APP.role || 'cabin';
 
-      const mediaType = file.type || 'image/jpeg';
-
-      const response = await fetch('/api/import-roster', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: base64, mediaType, role: APP.role || 'cabin' }),
-      });
-
-      const result = await response.json();
+      const results = await Promise.all(pieces.map(async (pc, i) => {
+        const response = await fetch('/api/import-roster', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: pc.base64, mediaType: pc.mediaType, role, today,
+            part: pieces.length > 1 ? `part ${i + 1} of ${pieces.length}` : undefined,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          const detail = result.detail ? `\n${String(result.detail).substring(0,200)}` : '';
+          throw new Error((result.error || `Server error ${response.status}`) + detail);
+        }
+        return result.days || [];
+      }));
       _hideImportOverlay();
 
-      if (!response.ok || !result.success) {
-        const detail = result.detail ? `\n${result.detail.substring(0,200)}` : '';
-        throw new Error((result.error || `Server error ${response.status}`) + detail);
-      }
-
-      if (!result.days || result.days.length === 0) {
+      const days = _mergeVisionDays(results);
+      if (days.length === 0) {
         _showImportError('No roster data found. Try a clearer screenshot.');
         return;
       }
 
+      const result = { days };
       const parsed = convertVisionDays(result.days);
       if (Object.keys(parsed).length === 0) {
         _showImportError('Could not parse any days from the screenshot.');
@@ -312,6 +316,98 @@ function triggerScreenshotImport() {
 
   // Small delay needed on iOS before triggering
   setTimeout(() => input.click(), 80);
+}
+
+// ── Image split + date fixes for the AI import ─────────────────
+const _DOW_IDX = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
+
+function _loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload  = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+
+function _fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload  = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Returns [{base64, mediaType}]. Images taller than 2× their width are cut
+// in horizontal pieces (~1.4× width tall) with 12% overlap so no row is lost.
+async function _splitRosterImage(file) {
+  const whole = async () => [{ base64: await _fileToBase64(file), mediaType: file.type || 'image/jpeg' }];
+  let img;
+  try { img = await _loadImage(file); } catch (e) { return whole(); }
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H || H / W <= 2) return whole();
+
+  const n = Math.min(4, Math.ceil(H / (W * 1.4)));
+  const overlap = Math.round(H * 0.06);
+  const step = H / n;
+  const scale = Math.min(1, 1600 / W);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const y0 = Math.max(0, Math.round(i * step - overlap));
+    const y1 = Math.min(H, Math.round((i + 1) * step + overlap));
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * scale);
+    c.height = Math.round((y1 - y0) * scale);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, y0, W, y1 - y0, 0, 0, c.width, c.height);
+    out.push({ base64: c.toDataURL('image/jpeg', 0.92).split(',')[1], mediaType: 'image/jpeg' });
+  }
+  return out;
+}
+
+// How much a day entry tells us — used to pick the better copy of a date
+// read twice in the overlap between two pieces.
+function _visionDayScore(d) {
+  return (d.flights?.length || 0) * 10 + (d.hsbyStart ? 2 : 0) + (d.hsbyEnd ? 2 : 0) + (d.type ? 1 : 0);
+}
+
+// The AI sometimes gives "1 Jan 27" the wrong year (2026-01-01). Pick the
+// year (±1) that matches the printed weekday and is closest to today.
+function _fixVisionDate(d, todayMs) {
+  const m = String(d.date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2] - 1, day = +m[3];
+  const want = _DOW_IDX[String(d.dow || '').slice(0, 3).toLowerCase()];
+  let best = null;
+  for (const yy of [y, y + 1, y - 1]) {
+    const t = Date.UTC(yy, mo, day);
+    const dt = new Date(t);
+    if (dt.getUTCMonth() !== mo) continue;
+    if (want !== undefined && dt.getUTCDay() !== want) continue;
+    const dist = Math.abs(t - todayMs);
+    if (!best || dist < best.dist) best = { yy, dist };
+  }
+  if (!best) best = { yy: y };
+  return `${best.yy}-${m[2]}-${m[3]}`;
+}
+
+function _mergeVisionDays(lists) {
+  const now = new Date();
+  const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const byDate = {};
+  for (const list of lists) {
+    for (const d of (Array.isArray(list) ? list : [])) {
+      const ds = _fixVisionDate(d, todayMs);
+      if (!ds) continue;
+      const day = { ...d, date: ds };
+      if (!byDate[ds] || _visionDayScore(day) > _visionDayScore(byDate[ds])) byDate[ds] = day;
+    }
+  }
+  return Object.keys(byDate).sort().map(k => byDate[k]);
 }
 
 function _addHoursToTime(t, h) {
@@ -401,7 +497,7 @@ function convertVisionDays(days) {
     } else if (d.type === 'pl' || d.assignment === 'PL') {
       result[ds] = { duty: 'PL' };
 
-    } else if (d.flights && d.flights.length > 0) {
+    } else if (Array.isArray(d.flights) && d.flights.length > 0) {
       const assign = ['A1E','A1L','A2E','A2L'].includes(d.assignment) ? d.assignment : 'CUSTOM';
       const flights = d.flights.map(f => ({
         from:      f.from || 'PSR',

@@ -11,6 +11,15 @@
 
 const RELEASES = [
   {
+    version: '1.15.3',
+    date: 'Dec 2026',
+    title: 'Roster import fixed',
+    notes: [
+      "📥 Roster import now reads the whole screenshot, including the planned weeks and days after New Year (e.g. '1 Jan 27')",
+      "✈️ Deadhead (DH) flights are imported too",
+    ],
+  },
+  {
     version: '1.15.2',
     date: 'Dec 2026',
     title: 'Schedule PDF as a table',
