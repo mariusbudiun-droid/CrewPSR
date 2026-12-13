@@ -20,7 +20,7 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server' });
 
-  const { imageBase64, mediaType, role } = req.body;
+  const { imageBase64, mediaType, role, today, part } = req.body;
   if (!imageBase64) return res.status(400).json({ error: 'No image provided' });
 
   const isPilot = role === 'pilot';
@@ -33,12 +33,23 @@ export default async function handler(req, res) {
 ${roleContext}
 
 Analyze this roster screenshot and extract ALL visible duty days.
+${part ? `\nThis image is ${part} of a longer roster screenshot that was cut in pieces. Extract every complete row you can see; skip a row only if it is cut off at the top or bottom edge.\n` : ''}
+${today ? `Today is ${today}.` : ''}
+
+HOW TO READ THE TABLE:
+- The roster has TWO tables: "PUBLISHED ROSTER" and below it "THE REST OF THIS ROSTER IS PLANNED". Extract the rows of BOTH tables, down to the very last row. Never stop after the first table.
+- Each row starts with a date like "1 Jan 27, Fri" = day 1, month Jan, year 2027, weekday Fri. The two digits after the month are the YEAR (26 = 2026, 27 = 2027), never the day. The roster often crosses New Year: "31 Dec 26" is followed by "1 Jan 27". Always take the year from the row itself.
+- A date row can have several lines (CHECK-IN, flights, CHECK-OUT). All lines until the next date belong to that date.
+- A CHECK-OUT time at the top of a date (e.g. "9 Jan 27  CHECK-OUT 00:15 Z" followed by "HSBY") is the end of the previous night's duty. Ignore that CHECK-OUT for this date and read the rest of the row (here: HSBY with its own times).
+- "DH FR985" is a deadhead (positioning) flight: return it as a normal flight with flightNum "DH FR985".
+- Codes: HSBY = Home Standby, AD = Airport Duty, OFF = day off, A/L = annual leave (al), PR/L = parental leave (pl), VTO, SICK, UL. Any other code with no flights (B/HOL, NTSP, ...) → type "other" with assignment set to the code.
 
 IMPORTANT: Times in Ryanair Connect are in UTC (Zulu time). Return them EXACTLY as shown — do NOT convert. The app will handle timezone conversion.
 
 For each day return:
 - date: "YYYY-MM-DD"
-- type: one of "flight", "hsby", "ad", "off", "al", "vto", "sick", "ul", "pl"
+- dow: weekday as printed, "Mon".."Sun"
+- type: one of "flight", "hsby", "ad", "off", "al", "vto", "sick", "ul", "pl", "other"
 - assignment: one of "A1E", "A1L", "A2E", "A2L", "HSBY", "AD", "OFF", "AL", "VTO", "SICK", "UL", "PL", "CUSTOM"
   (A1E = Aereo 1 Early, A1L = Aereo 1 Late, A2E = Aereo 2 Early, A2L = Aereo 2 Late)
   If you cannot determine A1/A2 or Early/Late, use "CUSTOM"
@@ -54,12 +65,13 @@ Rules:
 - If a day shows flight numbers and routes, it's a flight day
 - HSBY = Home Standby, AD = Airport Duty
 - OFF = day off (including rest days)
-- Only include days clearly visible in the screenshot
+- Include every date row that is visible, from the first to the last, in both tables
 
 Respond ONLY with a valid JSON array, no markdown, no explanation:
 [
   {
     "date": "2026-04-21",
+    "dow": "Tue",
     "type": "flight",
     "assignment": "A1E",
     "flights": [
