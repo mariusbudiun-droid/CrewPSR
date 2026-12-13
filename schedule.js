@@ -248,21 +248,21 @@ const SCHEDULE_V3 = {
 
 // ══════════════════════════════════════════════════════════════
 // FLIGHT SCHEDULE DATA — V4 winter, from 01 Nov 2026 (partial)
-// Built from crew rosters (Schedule Builder) and checked against
-// PSR departures. Empty slots = not known yet: the app shows the
-// shift without flights. V3 (summer) still applies before 01 Nov.
+// Built from crew rosters (Schedule Builder), keeping only rotations
+// confirmed every week Feb–Mar 2027 in Ryanair's official timetable
+// (December/Christmas-only flights removed). Empty slots = not known
+// yet: the app shows the shift without flights. V3 (summer) still
+// applies before 01 Nov.
 // ══════════════════════════════════════════════════════════════
 const SCHEDULE_V4 = {
   version: "V4",
-  period:  "01 Nov 2026 – 31 Mar 2027",
+  period:  "Winter 2026/27 (Feb–Mar week)",
   start:   "2026-11-01",
   days: {
     1: { // Monday
       a1: {
-        reportEarly: "05:45",
+        reportEarly: "09:15",
         early: [
-          { route:"PSR-MXP", dep:"06:30", arr:"07:50" },
-          { route:"MXP-PSR", dep:"08:15", arr:"09:35" },
           { route:"PSR-STN", dep:"10:00", arr:"12:35" },
           { route:"STN-PSR", dep:"13:00", arr:"15:25" },
         ],
@@ -290,10 +290,8 @@ const SCHEDULE_V4 = {
       a1: {
         reportEarly: "",
         early: [],
-        reportLate: "15:00",
+        reportLate: "18:25",
         late: [
-          { route:"PSR-TRN", dep:"15:45", arr:"17:05" },
-          { route:"TRN-PSR", dep:"17:30", arr:"18:45" },
           { route:"PSR-CRL", dep:"19:10", arr:"21:15" },
           { route:"CRL-PSR", dep:"21:40", arr:"23:40" },
         ]
@@ -312,30 +310,20 @@ const SCHEDULE_V4 = {
           { route:"PSR-CRL", dep:"08:05", arr:"10:10" },
           { route:"CRL-PSR", dep:"10:40", arr:"12:40" },
         ],
-        reportLate: "12:15",
-        late: [
-          { route:"PSR-KUN", dep:"13:00", arr:"15:30" },
-          { route:"KUN-PSR", dep:"15:55", arr:"18:20" },
-        ]
+        reportLate: "",
+        late: []
       },
       a2: {
         reportEarly: "",
         early: [],
-        reportLate: "12:55",
-        late: [
-          { route:"PSR-OTP", dep:"13:40", arr:"15:30" },
-          { route:"OTP-PSR", dep:"15:55", arr:"17:45" },
-          { route:"PSR-VLC", dep:"18:10", arr:"20:25" },
-          { route:"VLC-PSR", dep:"20:55", arr:"23:00" },
-        ]
+        reportLate: "",
+        late: []
       },
     },
     4: { // Thursday
       a1: {
-        reportEarly: "07:15",
+        reportEarly: "10:45",
         early: [
-          { route:"PSR-MXP", dep:"08:00", arr:"09:20" },
-          { route:"MXP-PSR", dep:"09:45", arr:"11:05" },
           { route:"PSR-CRL", dep:"11:30", arr:"13:35" },
           { route:"CRL-PSR", dep:"14:00", arr:"16:00" },
         ],
@@ -357,10 +345,8 @@ const SCHEDULE_V4 = {
     },
     5: { // Friday
       a1: {
-        reportEarly: "05:30",
+        reportEarly: "08:40",
         early: [
-          { route:"PSR-BGY", dep:"06:15", arr:"07:25" },
-          { route:"BGY-PSR", dep:"07:50", arr:"09:00" },
           { route:"PSR-STN", dep:"09:25", arr:"12:00" },
           { route:"STN-PSR", dep:"12:25", arr:"14:50" },
         ],
@@ -429,8 +415,10 @@ const SCHEDULE_V4 = {
           { route:"PSR-TRN", dep:"06:50", arr:"08:10" },
           { route:"TRN-PSR", dep:"08:35", arr:"09:50" },
         ],
-        reportLate: "17:20",
+        reportLate: "13:55",
         late: [
+          { route:"PSR-TRN", dep:"14:40", arr:"16:00" },
+          { route:"TRN-PSR", dep:"16:25", arr:"17:40" },
           { route:"PSR-STN", dep:"18:05", arr:"20:40" },
           { route:"STN-PSR", dep:"21:05", arr:"23:30" },
         ]
@@ -438,6 +426,7 @@ const SCHEDULE_V4 = {
     },
   }
 };
+
 // Current schedule (Schedule screen, PDF share, Settings).
 const SCHEDULE = SCHEDULE_V4;
 

@@ -15,7 +15,7 @@ const RELEASES = [
     date: 'Dec 2026',
     title: 'Winter schedule (V4, partial)',
     notes: [
-      "✈️ Flight schedule updated to winter V4 (from 01 Nov 2026). Rotations not confirmed yet show 'Not known yet': on those days the app shows your shift without flights",
+      "✈️ Flight schedule updated to winter V4 (from 01 Nov 2026, based on the regular Feb–Mar week). Rotations not confirmed yet show 'Not known yet': on those days the app shows your shift without flights",
       "📊 Summer days keep the V3 flights, so your past statistics don't change",
     ],
   },
