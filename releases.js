@@ -11,6 +11,14 @@
 
 const RELEASES = [
   {
+    version: '1.14.1',
+    date: 'Dec 2026',
+    title: "What's new button",
+    notes: [
+      "✨ New 'What's new' button on the Home screen: tap it anytime to see the latest updates",
+    ],
+  },
+  {
     version: '1.14.0',
     date: 'Dec 2026',
     title: "What's new in December",
@@ -154,8 +162,13 @@ function markReleasesSeen() {
 
 // Renders the popup. Pass `allHistory=true` to show every release in our history
 // (used by the "Release notes" item in the Info menu).
-function showReleaseNotes(allHistory = false) {
-  const list = allHistory ? RELEASES : getUnseenReleases();
+// Home "What's new" button: latest release + the sticky ones.
+function showWhatsNew() {
+  showReleaseNotes(false, withSticky(RELEASES.slice(0, 1)));
+}
+
+function showReleaseNotes(allHistory = false, forced = null) {
+  const list = forced || (allHistory ? RELEASES : getUnseenReleases());
   if (list.length === 0) return;
 
   const cards = list.map(r => `
@@ -172,7 +185,7 @@ function showReleaseNotes(allHistory = false) {
     </div>
   `).join('');
 
-  const titleText = allHistory ? 'Release notes' : (list.length === 1 ? "What's new" : "What's new (recent updates)");
+  const titleText = allHistory ? 'Release notes' : (forced || list.length === 1 ? "What's new" : "What's new (recent updates)");
 
   // Build the modal — we use settingModal which is already in index.html
   document.getElementById('settingModalTitle').textContent = titleText;
