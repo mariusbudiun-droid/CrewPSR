@@ -11,6 +11,16 @@
 
 const RELEASES = [
   {
+    version: '1.17.0',
+    date: 'Dec 2026',
+    title: 'Departure, flight time and arrival',
+    notes: [
+      "✈️ The flight card on Home now shows DEP, FLIGHT time and ARR, all EST from the roster",
+      "✎ Tap any of the three to set the ACT time. Set two and the third is calculated (e.g. ACT departure + ACT landing = actual flight time)",
+      "⏱️ An ACT departure also moves the countdown, the notifications and the Watch calendar",
+    ],
+  },
+  {
     version: '1.16.0',
     date: 'Dec 2026',
     title: 'Watch calendar: one step at a time',
