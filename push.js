@@ -62,14 +62,14 @@ function _toMinsSafe(t) {
 
 // ── Actual times (DEP / FLIGHT TIME / ARR) ───────────────────
 // Each sector shows departure, flight time and arrival, all EST from the
-// roster. Any of the three can be set to ACT:
-//   • one ACT  → the others follow as estimates (e.g. ACT dep 12:40 moves
-//                the EST arrival by the same delay)
-//   • two ACT  → the third is calculated and shown as ACT too
-//   • setting a third one drops the oldest of the two already set
-// APP.actualFlt = { 'YYYY-MM-DD|idx': { dep:'HH:MM', arr:'HH:MM', ft:minutes, order:['dep','arr'] } }
+// roster. DEP and ARR can be set to ACT; flight time is never typed, it is
+// always ARR − DEP:
+//   • ACT dep only → the EST arrival moves by the same delay
+//   • ACT dep + ACT arr → flight time is ACT too
+// APP.actualFlt = { 'YYYY-MM-DD|idx': { dep:'HH:MM', arr:'HH:MM', order:['dep','arr'] } }
+// (a 'ft' value saved by v1.17.0 is ignored.)
 // (older versions stored only the landing in APP.actualArr; still read.)
-const ACT_FIELDS = ['dep', 'ft', 'arr'];
+const ACT_FIELDS = ['dep', 'arr'];
 
 function getActualFlt(ds, idx) {
   const key = `${ds}|${idx}`;
@@ -83,7 +83,8 @@ function setActualField(ds, idx, field, value) {
   const key = `${ds}|${idx}`;
   if (!APP.actualFlt) APP.actualFlt = {};
   const e = { ...(getActualFlt(ds, idx) || {}) };
-  e.order = (e.order || ACT_FIELDS.filter(k => e[k] != null)).filter(k => k !== field);
+  delete e.ft; // flight time is always calculated
+  e.order = ACT_FIELDS.filter(k => k !== field && e[k] != null);
   if (value == null) {
     delete e[field];
   } else {
@@ -152,19 +153,14 @@ function getDutyTimeline(ds) {
     const estDep = dayOff * 1440 + depM;
     const estFt = (((_toMinsSafe(f.arr) - depM) % 1440) + 1440) % 1440;
     const act = getActualFlt(ds, idx) || {};
-    const has = k => act[k] != null;
-    const n = ['dep', 'ft', 'arr'].filter(has).length;
+    const has = k => k !== 'ft' && act[k] != null;
+    const n = ['dep', 'arr'].filter(has).length;
     const aDep = has('dep') ? _nearAbs(_toMinsSafe(act.dep), estDep) : null;
-    const aArr = has('arr') ? _nearAbs(_toMinsSafe(act.arr), (aDep ?? estDep) + (has('ft') ? act.ft : estFt)) : null;
+    const aArr = has('arr') ? _nearAbs(_toMinsSafe(act.arr), (aDep ?? estDep) + estFt) : null;
 
-    let dep, ft;
-    if (has('dep') && has('arr')) { dep = aDep; ft = aArr - aDep; }
-    else if (has('dep') && has('ft')) { dep = aDep; ft = act.ft; }
-    else if (has('ft') && has('arr')) { ft = act.ft; dep = aArr - ft; }
-    else if (has('dep')) { dep = aDep; ft = estFt; }
-    else if (has('arr')) { dep = estDep; ft = aArr - estDep; }
-    else if (has('ft')) { dep = estDep; ft = act.ft; }
-    else { dep = estDep; ft = estFt; }
+    // Flight time is never typed: always ARR − DEP
+    const dep = has('dep') ? aDep : estDep;
+    let ft = has('arr') ? aArr - dep : estFt;
     if (ft < 0) ft += 1440;
     const arr = dep + ft;
 
@@ -183,7 +179,7 @@ function getDutyTimeline(ds) {
       arr: _minsToHm(arr),
       arrEst: f.arr,
       arrIsActual: isAct('arr'),
-      typed: ['dep', 'ft', 'arr'].filter(has),
+      typed: ['dep', 'arr'].filter(has),
       depAt: _absAt(ds, dep),
       arrAt: _absAt(ds, arr),
     };
@@ -480,12 +476,13 @@ function renderFlightCountdown() {
   const pct = state === 'air' ? Math.min(100, Math.max(0, ((now - dep) / (arr - dep)) * 100)) : state === 'landed' ? 100 : 0;
   const cell = (field, label, val, isAct, est, align) => {
     const typed = f.typed.includes(field);
+    const tap = field === 'ft' ? '' : `onclick="editActual('${ds}', ${f.idx}, '${field}')" `;
     const col = isAct ? 'var(--green)' : 'var(--text2)';
     const sub = isAct && val !== est ? `EST ${est}` : (isAct && !typed ? 'calculated' : '&nbsp;');
     return `
-      <div onclick="editActual('${ds}', ${f.idx}, '${field}')" style="cursor:pointer;flex:1;text-align:${align}">
+      <div ${tap}style="cursor:${tap ? 'pointer' : 'default'};flex:1;text-align:${align}">
         <div style="font-size:11px;font-weight:700;letter-spacing:.3px;color:${col}">${isAct ? 'ACT' : 'EST'} ${label}</div>
-        <div style="font-size:19px;font-weight:800;color:var(--text)">${val} <span style="font-size:12px;color:var(--text2)">✎</span></div>
+        <div style="font-size:19px;font-weight:800;color:var(--text)">${val}${tap ? ' <span style="font-size:12px;color:var(--text2)">✎</span>' : ''}</div>
         <div style="font-size:11px;color:var(--text2)">${sub}</div>
       </div>`;
   };
@@ -507,40 +504,31 @@ function renderFlightCountdown() {
         ${cell('arr', 'ARR', f.arr, f.arrIsActual, f.arrEst, 'right')}
       </div>
       <div style="font-size:11px;color:var(--text2);text-align:center;margin-top:4px">
-        ${f.typed.length >= 2 ? 'The third time is calculated from the other two' : 'Tap a time to set ACT · set two and the third is calculated'}
+        ${f.typed.length >= 2 ? 'Flight time = ACT arrival − ACT departure' : 'Tap DEP or ARR to set ACT · flight time is calculated'}
       </div>
     </div>`;
 }
 
 function editActual(ds, idx, field) {
+  if (field !== 'dep' && field !== 'arr') return;
   const tl = getDutyTimeline(ds);
   const f = tl?.flights?.[idx];
   if (!f) return;
-  const names = { dep: 'departure time (HH:MM)', ft: 'flight time (H:MM)', arr: 'landing time (HH:MM)' };
-  const est = { dep: f.depEst, ft: _fmtFt(f.ftEst), arr: f.arrEst }[field];
-  const cur = { dep: f.dep, ft: _fmtFt(f.ft), arr: f.arr }[field];
+  const name = field === 'dep' ? 'departure' : 'landing';
+  const est = field === 'dep' ? f.depEst : f.arrEst;
+  const cur = field === 'dep' ? f.dep : f.arr;
   const typed = f.typed.includes(field);
-  const dropNote = !typed && f.typed.length >= 2
-    ? `\nThis replaces ACT ${{ dep: 'departure', ft: 'flight time', arr: 'landing' }[f.typed[0]]}.` : '';
   const val = prompt(
-    `${f.route} ACT ${names[field]}\nEST ${est}${typed ? ` · ACT ${cur}` : ''}${dropNote}\nLeave empty to go back to EST.`,
+    `${f.route} ACT ${name} time (HH:MM)\nEST ${est}${typed ? ` · ACT ${cur}` : ''}\nLeave empty to go back to EST.`,
     cur
   );
   if (val === null) return;
   const v = val.trim().replace('.', ':');
   let out = null;
   if (v) {
-    if (field === 'ft') {
-      const m = v.match(/^(\d{1,2}):([0-5]\d)$/) || v.match(/^()(\d{1,3})$/);
-      if (!m) return alert('Use the format H:MM, e.g. 1:35');
-      out = (+m[1] || 0) * 60 + +m[2];
-      if (out <= 0 || out > 20 * 60) return alert('Use the format H:MM, e.g. 1:35');
-      if (out === f.ftEst && !f.typed.length) out = null;
-    } else {
-      if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)) return alert('Use the format HH:MM, e.g. 08:12');
-      out = v.split(':').map((x, i) => (i === 0 ? x.padStart(2, '0') : x)).join(':');
-      if (out === est && !f.typed.length) out = null;
-    }
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)) return alert('Use the format HH:MM, e.g. 08:12');
+    out = v.split(':').map((x, i) => (i === 0 ? x.padStart(2, '0') : x)).join(':');
+    if (out === est && !typed && !f.typed.length) out = null;
   }
   setActualField(ds, idx, field, out);
   renderFlightCountdown();

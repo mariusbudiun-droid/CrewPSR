@@ -11,6 +11,14 @@
 
 const RELEASES = [
   {
+    version: '1.17.1',
+    date: 'Dec 2026',
+    title: 'Flight time is automatic',
+    notes: [
+      "⏱️ Flight time is always calculated: set ACT departure and ACT landing and it becomes the actual flight time",
+    ],
+  },
+  {
     version: '1.17.0',
     date: 'Dec 2026',
     title: 'Departure, flight time and arrival',
