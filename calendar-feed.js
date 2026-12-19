@@ -243,6 +243,12 @@ function renderCalFeedSettings() {
         Tip: iPhone Settings → Calendar → Accounts → Subscribed Calendars → Fetch: every 15 minutes.
         On the Watch, add the Calendar complication to your watch face.
       </div>
+      ${APP.mariusMode ? `
+        <button class="btn secondary" onclick="calFeedCopy('')">📋 Copy link (widget)</button>
+        <div style="font-size:11px;color:var(--text3);line-height:1.5;margin:-2px 0 14px">
+          Marius mode only. Early + Late together, for the Scriptable widget. Keep it private.
+        </div>
+      ` : ''}
       <button class="btn secondary" onclick="calFeedDisable()">Turn off</button>
     ` : `
       <button class="btn" onclick="calFeedEnable()">Turn on</button>
