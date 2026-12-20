@@ -330,7 +330,7 @@
 
   <!-- SETTINGS -->
   <div class="screen" id="screen-settings">
-    <div style="padding:max(20px,env(safe-area-inset-top)) 16px 12px;flex-shrink:0">
+    <div style="padding:20px 16px 12px;flex-shrink:0">
       <div style="font-size:22px;font-weight:800;color:var(--text)">Settings</div>
     </div>
 
@@ -398,7 +398,7 @@
 
   <!-- INFO -->
   <div class="screen" id="screen-info">
-    <div style="padding:max(20px,env(safe-area-inset-top)) 16px 8px">
+    <div style="padding:20px 16px 8px">
       <div style="font-size:22px; font-weight:800; color:var(--text)">Info</div>
     </div>
 
@@ -533,7 +533,7 @@
 
   <!-- MORE -->
   <div class="screen" id="screen-more">
-    <div style="padding:max(20px,env(safe-area-inset-top)) 16px 8px">
+    <div style="padding:20px 16px 8px">
       <div style="font-size:22px; font-weight:800; color:var(--text)">More</div>
     </div>
     <div style="margin:8px 16px 0;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
@@ -627,7 +627,7 @@
   <!-- SYNC -->
   <div class="screen" id="screen-sync">
     <div style="display:flex;align-items:center;gap:12px;
-                padding:max(14px,env(safe-area-inset-top)) 16px 14px;
+                padding:14px 16px 14px;
                 background:var(--surface);border-bottom:1px solid var(--border);
                 position:sticky;top:0;z-index:10;flex-shrink:0">
       <button onclick="nav('more')"
@@ -646,7 +646,7 @@
   <!-- STATISTICS -->
   <div class="screen" id="screen-statistics">
     <div style="display:flex;align-items:center;gap:12px;
-                padding:max(14px,env(safe-area-inset-top)) 16px 14px;
+                padding:14px 16px 14px;
                 background:var(--surface);border-bottom:1px solid var(--border);
                 position:sticky;top:0;z-index:10;flex-shrink:0">
       <button onclick="nav('more')"
@@ -678,7 +678,7 @@
 <div id="customFlightsScreen" style="display:none; position:fixed; inset:0; background:var(--bg);
      z-index:160; overflow-y:auto; padding-bottom:max(20px,env(safe-area-inset-bottom))">
   <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px;
-              padding-top:max(14px,env(safe-area-inset-top));
+              padding-top:calc(env(safe-area-inset-top) + 10px);
               background:var(--surface); border-bottom:1px solid var(--border);
               position:sticky; top:0; z-index:10">
     <button onclick="closeCustomFlights()"
