@@ -11,6 +11,16 @@
 
 const RELEASES = [
   {
+    version: '1.18.0',
+    date: 'Dec 2026',
+    title: 'Import from the Ryanair Connect app',
+    notes: [
+      "📲 Import now reads the Roster list of the Ryanair Connect app (CHECKIN, flights, CHECKOUT)",
+      "🖼️ Take a screenshot, scroll, take another… then select them all at once in Import (up to 20)",
+      "🌐 The connect.ryanair.com table still works as before",
+    ],
+  },
+  {
     version: '1.17.1',
     date: 'Dec 2026',
     title: 'Flight time is automatic',
