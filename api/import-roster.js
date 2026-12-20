@@ -57,7 +57,7 @@ FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
   * "00:00 Z  [OFF]  21:00 Z" = day off → type "off", no times.
   * "10:30 Z PSR  [Home Standby / HSBY]  21:30 Z" = type "hsby", hsbyStart "10:30", hsbyEnd "21:30".
   * Airport duty (AD) the same way, with type "ad" and its two Z times.
-  * Leave: the box can show a name and a code (e.g. "Annual Leave / A/L", "Parental Leave / PR/L", "Unpaid Leave / UL"). Use the specific leave type: A/L → "al", PR/L → "pl", UL → "ul". Only if the box shows just "L" with no other detail → type "other", assignment "L".
+  * Leave: grey card header "LEAVE", and the box shows the leave code, sometimes with a suffix: "A/L A" or "A/L" → type "al"; "PR/L(IT)" or "PR/L" → type "pl"; "UL" or "U/L" → type "ul". Ignore the 00:00 Z / 23:59 Z times. Any other leave code → type "other" with assignment set to the code. Only if a day shows just "L" with no other detail → type "other", assignment "L".
   * Other codes (VTO, SICK, ...) → see the codes list below, no times needed.
 
 FORMAT 2 — Ryanair Connect APP, "Calendar" month grid:
