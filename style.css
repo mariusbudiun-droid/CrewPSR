@@ -1631,7 +1631,6 @@ html[data-glass="1"][data-mode="dark"] {
 [data-glass="1"] .nav-btn { padding: 7px 0 6px; border-radius: 24px; transition: color .2s, background .2s; }
 [data-glass="1"] .nav-btn.active { background: color-mix(in srgb, var(--blue) 15%, transparent); }
 [data-glass="1"] .screen { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-[data-glass="1"] #mariusBadge { bottom: calc(82px + env(safe-area-inset-bottom)); }
 
 /* Modals / sheets */
 [data-glass="1"] .modal-backdrop { background: rgba(0,0,0,0.22); }
@@ -1693,3 +1692,25 @@ html[data-glass="1"][data-mode="dark"] {
    item it shrank to the screen height and clipped the last rows instead of
    letting the screen scroll. Keep children at their natural height. */
 #screen-more > * { flex-shrink: 0; }
+
+/* ══ STATUS BAR ══════════════════════════════════════════════
+   status-bar-style black-translucent: the app is drawn under the iPhone
+   status bar (the top bar already pads by safe-area-inset-top), so the
+   background reaches the top edge instead of stopping at a black band.
+   The clock/battery are always white there, so light modes get a soft
+   dark fade behind them to keep them readable. */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: env(safe-area-inset-top);
+  background: linear-gradient(rgba(0,0,0,0.38), rgba(0,0,0,0));
+  pointer-events: none;
+  z-index: 900;
+  display: none;
+}
+html:not([data-mode="dark"]):not([data-mode="system"]):not([data-theme="dark"]):not([data-theme="system"]) body::before { display: block; }
+@media (prefers-color-scheme: light) {
+  html[data-mode="system"]:not([data-theme="dark"]) body::before,
+  html[data-theme="system"] body::before { display: block; }
+}
