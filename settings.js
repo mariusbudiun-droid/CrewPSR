@@ -519,7 +519,7 @@ async function openSharedSlides(crewCode, displayName, rosterNum, profileId) {
 
   screen.innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;
-                padding-top:calc(env(safe-area-inset-top) + 28px);
+                padding-top:calc(env(safe-area-inset-top) + 14px + min(env(safe-area-inset-top), 1px) * 14);
                 background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0">
       <button onclick="document.getElementById('sharedRosterScreen').remove()"
         style="padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);
