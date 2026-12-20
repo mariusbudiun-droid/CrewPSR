@@ -46,10 +46,11 @@ ${today ? `Today is ${today}.` : ''}
 THE SCREENSHOT CAN BE ONE OF THREE FORMATS:
 
 FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
-- Card header: "DUTY" (or the duty code) on the left, "FLIGHT TIME: 6h 40m" on the right. Ignore FLIGHT TIME, "VTO Offer Available", "SEE ACTIONS" and red dots.
+- Card header: "DUTY", "DAY OFF", "LEAVE" (or the duty code) on the left, "FLIGHT TIME: 6h 40m" on the right. Ignore FLIGHT TIME, "VTO Offer Available", "SEE ACTIONS" and red dots.
 - Below it the date: "22 DEC 26, TUE" = 22 December 2026, Tuesday. The two digits after the month are the YEAR.
 - Then rows. Every time is printed twice: a big time with "Z" (UTC) and under it a smaller time with "LT" (local time of that airport). ALWAYS use the "Z" time, NEVER the "LT" time.
   * "14:00 Z PSR / 15:00 LT  CHECKIN" = check-in (do not return it as a flight).
+  * The flight box can show the aircraft registration under the flight number (e.g. "FR4360 / 9HQAU"): flightNum is only "FR4360", ignore the registration.
   * "14:45 Z PSR  [FR928]  TRN 16:05 Z" = flight FR928 from PSR dep 14:45 to TRN arr 16:05 (left = departure airport and time, right = arrival airport and time).
   * "CHECKOUT  PSR 23:10 Z" = check-out (do not return it as a flight).
 - A duty that ends after midnight shows a SECOND date line inside the same card (e.g. "8 JAN 27, FRI" with check-in and flights, then "9 JAN 27, SAT" with only CHECKOUT). That second date line is only the end of the first duty: all its flights belong to the first date, and do NOT return a day for the second date from that card. A day is returned only from a card where that date is the FIRST date line.
@@ -59,7 +60,7 @@ FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
   * Airport duty (AD) the same way, with type "ad" and its two Z times.
   * Leave: grey card header "LEAVE", and the box shows the leave code, sometimes with a suffix: "A/L A" or "A/L" → type "al"; "PR/L(IT)" or "PR/L" → type "pl"; "UL" or "U/L" → type "ul". Ignore the 00:00 Z / 23:59 Z times. Any other leave code → type "other" with assignment set to the code. Only if a day shows just "L" with no other detail → type "other", assignment "L".
   * "Dead Head / FR985" box with airports and Z times = a deadhead flight: return it in flights with flightNum "DH FR985".
-  * "Training / 3R/T" box (purple) between two Z times = ground training. Put it in "training": { "code": "3R/T", "place": airport shown on the left (e.g. "STN"), "start": first Z time, "end": second Z time }. If the same day also has flights (e.g. deadhead home), type stays "flight" with those flights AND the training. If it has no flights, type "training".
+  * "Training / <code>" box (purple) between two Z times = ground training. The code under "Training" varies (3R/T = fire training, CRMS, and others): copy it exactly as printed. Put it in "training": { "code": e.g. "3R/T" or "CRMS", "place": airport shown on the left (e.g. "STN"), "start": first Z time, "end": second Z time }. If the same day also has flights (e.g. deadhead home), type stays "flight" with those flights AND the training. If it has no flights, type "training".
   * "NTSP" box (striped) = rest marker: ignore it.
   * Other codes (VTO, SICK, ...) → see the codes list below, no times needed.
 
