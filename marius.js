@@ -17,7 +17,7 @@
 //
 // Extension points left open for later admin features: renderMariusPanel()
 // is a simple tile list — diagnostics and in-app user approval each become
-// one more tile + one more render function.
+// one more tile + one more render function. Approve users is live (v1.21.0).
 
 const MARIUS_PWD = 'Marius87';
 
@@ -163,12 +163,13 @@ function openMariusPanel() {
       </div>
     </div>
 
-    <div class="marius-tile marius-tile-muted">
+    <div class="marius-tile" onclick="openApproveUsers()">
       <div class="marius-tile-icon">✅</div>
       <div style="flex:1">
         <div class="marius-tile-title">Approve users</div>
-        <div class="marius-tile-sub">Coming soon</div>
+        <div class="marius-tile-sub" id="mariusApproveSub">Approva o revoca i colleghi registrati</div>
       </div>
+      <div style="color:var(--text3)">›</div>
     </div>
 
     <button class="btn secondary" style="margin-top:16px" onclick="exitMariusMode()">
@@ -176,6 +177,99 @@ function openMariusPanel() {
     </button>
   `;
   document.getElementById('settingModal').classList.add('open');
+  _mariusUpdatePendingCount();
+}
+
+// ══════════════════════════════════════════════════════════════
+// APPROVE USERS — replaces the old separate admin.html page
+// ══════════════════════════════════════════════════════════════
+// Same server mechanism as admin.html: the Supabase RLS policy
+// "profiles_admin_approve" allows UPDATE of profiles.approved only when
+// the request carries this x-admin-secret header.
+const MARIUS_ADMIN_SECRET = 'psr_admin_kx9m2pq7vnw3rt8';
+
+function _mariusEsc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+async function _mariusLoadProfiles() {
+  return (await _supa('profiles?select=id,display_name,crew_code,roster_num,approved,created_at&order=created_at.desc')) || [];
+}
+
+// Shows "N in attesa" on the panel tile without blocking the panel.
+async function _mariusUpdatePendingCount() {
+  try {
+    const users = await _mariusLoadProfiles();
+    const n = users.filter(u => !u.approved).length;
+    const el = document.getElementById('mariusApproveSub');
+    if (el && n) el.innerHTML = `<b style="color:var(--red)">${n} in attesa di approvazione</b>`;
+  } catch (e) { /* offline: keep the default subtitle */ }
+}
+
+async function openApproveUsers() {
+  const title = document.getElementById('settingModalTitle');
+  const body  = document.getElementById('settingModalBody');
+  if (!title || !body) return;
+  title.textContent = '✅ Approve users';
+  body.innerHTML = `
+    <button class="btn secondary" style="margin-bottom:12px" onclick="openMariusPanel()">‹ Marius mode</button>
+    <div id="mariusUserList" style="font-size:13px;color:var(--text2)">Loading…</div>
+  `;
+  document.getElementById('settingModal').classList.add('open');
+  await _mariusRenderUsers();
+}
+
+async function _mariusRenderUsers() {
+  const el = document.getElementById('mariusUserList');
+  if (!el) return;
+  let users;
+  try {
+    users = await _mariusLoadProfiles();
+  } catch (e) {
+    el.innerHTML = `<div style="color:var(--red)">Error loading users: ${_mariusEsc(e.message)}</div>
+      <button class="btn secondary" style="margin-top:10px" onclick="_mariusRenderUsers()">Retry</button>`;
+    return;
+  }
+  if (!users.length) { el.textContent = 'No users yet.'; return; }
+  // Pending first, then approved; each group newest first (server order).
+  users.sort((a, b) => (a.approved ? 1 : 0) - (b.approved ? 1 : 0));
+  el.innerHTML = users.map(u => {
+    const date = u.created_at ? new Date(u.created_at).toLocaleDateString() : '-';
+    const badge = u.approved
+      ? '<span style="background:var(--green,#16a34a);color:#fff;border-radius:8px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:6px">Approved</span>'
+      : '<span style="background:var(--red);color:#fff;border-radius:8px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:6px">Pending</span>';
+    const btn = u.approved
+      ? `<button class="btn secondary" style="width:auto;margin:0;padding:8px 12px;font-size:13px" onclick="mariusSetApproved('${_mariusEsc(u.id)}', false, this)">Revoke</button>`
+      : `<button class="btn" style="width:auto;margin:0;padding:8px 12px;font-size:13px" onclick="mariusSetApproved('${_mariusEsc(u.id)}', true, this)">Approve</button>`;
+    return `
+      <div class="marius-tile" style="cursor:default">
+        <div style="flex:1;min-width:0">
+          <div class="marius-tile-title">${_mariusEsc(u.display_name || '-')}${badge}</div>
+          <div class="marius-tile-sub">${_mariusEsc(u.crew_code || '-')} • Roster ${_mariusEsc(u.roster_num ?? '-')} • ${date}</div>
+        </div>
+        ${btn}
+      </div>`;
+  }).join('');
+}
+
+async function mariusSetApproved(id, val, btn) {
+  if (!val && !confirm('Revoke access for this user?')) return;
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const updated = await _supa(`profiles?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'x-admin-secret': MARIUS_ADMIN_SECRET },
+      body: JSON.stringify({ approved: val }),
+    });
+    // RLS can answer 200 with 0 rows when the secret doesn't match.
+    if (!Array.isArray(updated) || !updated.length) throw new Error('No rows updated');
+    await _mariusRenderUsers();
+  } catch (e) {
+    alert(`Update failed: ${e.message}`);
+    if (btn) { btn.disabled = false; btn.textContent = val ? 'Approve' : 'Revoke'; }
+  }
 }
 
 // ── Boot: restore chrome if already unlocked ─────────────────────
@@ -188,3 +282,6 @@ window.mariusCheckPassword = mariusCheckPassword;
 window.exitMariusMode    = exitMariusMode;
 window.openMariusPanel   = openMariusPanel;
 window.initMariusMode    = initMariusMode;
+window.openApproveUsers  = openApproveUsers;
+window.mariusSetApproved = mariusSetApproved;
+window._mariusRenderUsers = _mariusRenderUsers;
