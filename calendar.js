@@ -417,6 +417,7 @@ function _cellSub(ds, assign, type, sched) {
   if (assign === 'CUSTOM') {
     const cfl = APP.customFlights?.[ds] || [];
     const dests = [...new Set(cfl.filter(f => f.to && f.to !== 'PSR').map(f => f.to))];
+    if (!dests.length && APP.assignDetails?.[ds]?.training) return 'TRG';
     return dests.length ? dests.join(' ') : 'CUSTOM';
   }
   if (assign === 'HSBY' || assign === 'AD') {
@@ -739,6 +740,14 @@ function _renderDayDetail() {
       <div style="font-size:12px;color:var(--text3);margin-top:4px">Shift given to a colleague</div></div>`;
   } else if (type==='off') {
     dutyHtml=`<div class="dd-empty">Day off 🌿</div>`;
+  }
+
+  // Ground training (from roster import), on top of whatever the day is
+  if (detail?.training) {
+    dutyHtml = `<div class="dd-card" style="border-left:3px solid #7e22ce">
+      <div class="dd-duty-name">🎓 Training${detail.training.code ? ' ' + detail.training.code : ''}</div>
+      <div class="dd-duty-time">${[detail.training.place, detail.training.start && detail.training.end ? detail.training.start + ' – ' + detail.training.end : ''].filter(Boolean).join(' · ')}</div>
+    </div>` + (assign === 'CUSTOM' && !(APP.customFlights?.[ds] || []).length ? '' : dutyHtml);
   }
 
   // ── Crew ──

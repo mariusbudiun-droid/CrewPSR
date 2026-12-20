@@ -11,6 +11,33 @@
 
 const RELEASES = [
   {
+    version: '1.20.0',
+    date: 'Dec 2026',
+    title: 'Training days',
+    notes: [
+      "🎓 Import now reads training sessions (e.g. Training 3R/T at STN) with their times, also on days with deadhead flights",
+      "📅 Training shows in the day detail, on Home and in the automatic calendar",
+    ],
+  },
+  {
+    version: '1.19.0',
+    date: 'Dec 2026',
+    title: 'Import from a screen recording',
+    notes: [
+      "🎥 Record your screen while you slowly scroll the Roster list in the Ryanair Connect app, then choose the video in Import: no more screenshots one by one",
+    ],
+  },
+  {
+    version: '1.18.0',
+    date: 'Dec 2026',
+    title: 'Import from the Ryanair Connect app',
+    notes: [
+      "📲 Import now reads the Roster list of the Ryanair Connect app (CHECKIN, flights, CHECKOUT)",
+      "🖼️ Take a screenshot, scroll, take another… then select them all at once in Import (up to 20)",
+      "🌐 The connect.ryanair.com table still works as before",
+    ],
+  },
+  {
     version: '1.17.1',
     date: 'Dec 2026',
     title: 'Flight time is automatic',
