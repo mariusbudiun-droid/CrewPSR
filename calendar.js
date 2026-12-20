@@ -14,8 +14,8 @@
     .dd-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 16px;
-      height: calc(52px + env(safe-area-inset-top));
-      padding-top: calc(env(safe-area-inset-top) + 8px);
+      height: calc(70px + env(safe-area-inset-top));
+      padding-top: calc(env(safe-area-inset-top) + 26px);
       background: var(--surface); border-bottom: 1px solid var(--border);
       flex-shrink: 0; gap: 8px;
     }

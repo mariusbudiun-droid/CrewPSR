@@ -676,7 +676,8 @@ body {
   justify-content: space-between;
   padding: 14px 20px;
   /* iOS blurs the strip just under the status bar: keep the text clear of it */
-  padding-top: calc(env(safe-area-inset-top) + 12px);
+  padding-top: calc(env(safe-area-inset-top) + 30px);
+  padding-bottom: 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -1341,7 +1342,7 @@ select option { background: var(--surface); color: var(--text); }
   flex-direction: column;
   align-items: center;
   padding: 48px 28px 28px;
-  padding-top: max(48px, calc(env(safe-area-inset-top) + 16px));
+  padding-top: calc(env(safe-area-inset-top) + 34px);
   overflow-y: auto;
   text-align: center;
 }
