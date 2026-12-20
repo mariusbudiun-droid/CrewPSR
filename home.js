@@ -76,6 +76,9 @@ function buildHomeSlides() {
       if (report && report !== '--:--') {
         reportHtml = `<div class="report-time">Report ${report}</div>`;
       }
+      if (detail?.training && typeof trainingLabel === 'function') {
+        reportHtml = `<div class="report-time">🎓 ${trainingLabel(detail.training)}</div>` + reportHtml;
+      }
     } else if (assign === 'HSBY') {
       const ts = detail?.start && detail?.end
         ? `${detail.start}–${detail.end}`

@@ -522,7 +522,7 @@ async function _splitRosterImage(file, shrink) {
 // How much a day entry tells us — used to pick the better copy of a date
 // read twice in the overlap between two pieces.
 function _visionDayScore(d) {
-  return (d.flights?.length || 0) * 10 + (d.hsbyStart ? 2 : 0) + (d.hsbyEnd ? 2 : 0) + (d.type ? 1 : 0);
+  return (d.flights?.length || 0) * 10 + (d.training ? 5 : 0) + (d.hsbyStart ? 2 : 0) + (d.hsbyEnd ? 2 : 0) + (d.type ? 1 : 0);
 }
 
 // The AI sometimes gives "1 Jan 27" the wrong year (2026-01-01). Pick the
@@ -608,6 +608,18 @@ function convertVisionDays(days) {
     if (!d.date) continue;
     const ds = d.date;
     const offset = _italyOffset(ds);
+    // Ground training (e.g. "Training 3R/T" at STN), in Italian time like flights
+    const training = (d.training && (d.training.code || d.training.start)) ? {
+      code:  String(d.training.code || '').trim(),
+      place: String(d.training.place || '').trim(),
+      start: d.training.start ? _addHoursToTime(d.training.start, offset) : '',
+      end:   d.training.end   ? _addHoursToTime(d.training.end,   offset) : '',
+    } : null;
+    if (training && d.type === 'training' && !(Array.isArray(d.flights) && d.flights.length)) {
+      result[ds] = { duty: 'CUSTOM', assignment: 'CUSTOM', flights: [], training,
+                     shiftType: _shiftType(training.start, training.end) };
+      continue;
+    }
 
     if (d.type === 'off' || d.assignment === 'OFF') {
       result[ds] = { duty: 'OFF' };
@@ -676,6 +688,7 @@ function convertVisionDays(days) {
         shiftType,
         flights,
       };
+      if (training) result[ds].training = training;
     }
   }
   return result;
@@ -790,7 +803,8 @@ function showImportPreview(parsed) {
           ${f.from}-${f.to} &nbsp; ${f.dep}→${f.arr}
         </div>
       `).join('');
-      dutyHtml = `<span style="color:var(--blue);font-weight:700">✈️ Flights</span>${routes}`;
+      dutyHtml = (entry.flights.length ? `<span style="color:var(--blue);font-weight:700">✈️ Flights</span>${routes}` : '')
+        + (entry.training ? `<div style="color:var(--purple,#7e22ce);font-weight:700;margin-top:${entry.flights.length ? 6 : 0}px">🎓 ${trainingLabel(entry.training)}</div>` : '');
       bg = 'var(--early-lt)';
       borderColor = 'var(--early)';
     } else if (entry.duty === 'AL') {
@@ -913,11 +927,11 @@ function confirmRosterImport() {
     } else if (entry.duty === 'CUSTOM') {
       APP.assignments[ds] = 'CUSTOM';
       APP.customFlights[ds] = entry.flights;
-      if (entry.shiftType) {
-        if (!APP.assignDetails[ds]) APP.assignDetails[ds] = {};
-        APP.assignDetails[ds].shiftType = entry.shiftType;
-      } else {
-        delete APP.assignDetails[ds];
+      delete APP.assignDetails[ds];
+      if (entry.shiftType || entry.training) {
+        APP.assignDetails[ds] = {};
+        if (entry.shiftType) APP.assignDetails[ds].shiftType = entry.shiftType;
+        if (entry.training)  APP.assignDetails[ds].training  = entry.training;
       }
 
     } else if (entry.duty === 'AL') {
@@ -946,4 +960,12 @@ function confirmRosterImport() {
   }
 
   window._pendingImport = null;
+}
+
+// "Training 3R/T · STN 09:00–11:30" (times already in Italian time)
+function trainingLabel(t) {
+  if (!t) return '';
+  const times = t.start && t.end ? `${t.start}–${t.end}` : (t.start || '');
+  return ['Training' + (t.code ? ' ' + t.code : ''), [t.place, times].filter(Boolean).join(' ')]
+    .filter(Boolean).join(' · ');
 }

@@ -11,6 +11,15 @@
 
 const RELEASES = [
   {
+    version: '1.20.0',
+    date: 'Dec 2026',
+    title: 'Training days',
+    notes: [
+      "🎓 Import now reads training sessions (e.g. Training 3R/T at STN) with their times, also on days with deadhead flights",
+      "📅 Training shows in the day detail, on Home and in the automatic calendar",
+    ],
+  },
+  {
     version: '1.19.0',
     date: 'Dec 2026',
     title: 'Import from a screen recording',

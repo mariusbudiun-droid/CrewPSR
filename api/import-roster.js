@@ -58,6 +58,9 @@ FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
   * "10:30 Z PSR  [Home Standby / HSBY]  21:30 Z" = type "hsby", hsbyStart "10:30", hsbyEnd "21:30".
   * Airport duty (AD) the same way, with type "ad" and its two Z times.
   * Leave: grey card header "LEAVE", and the box shows the leave code, sometimes with a suffix: "A/L A" or "A/L" → type "al"; "PR/L(IT)" or "PR/L" → type "pl"; "UL" or "U/L" → type "ul". Ignore the 00:00 Z / 23:59 Z times. Any other leave code → type "other" with assignment set to the code. Only if a day shows just "L" with no other detail → type "other", assignment "L".
+  * "Dead Head / FR985" box with airports and Z times = a deadhead flight: return it in flights with flightNum "DH FR985".
+  * "Training / 3R/T" box (purple) between two Z times = ground training. Put it in "training": { "code": "3R/T", "place": airport shown on the left (e.g. "STN"), "start": first Z time, "end": second Z time }. If the same day also has flights (e.g. deadhead home), type stays "flight" with those flights AND the training. If it has no flights, type "training".
+  * "NTSP" box (striped) = rest marker: ignore it.
   * Other codes (VTO, SICK, ...) → see the codes list below, no times needed.
 
 FORMAT 2 — Ryanair Connect APP, "Calendar" month grid:
@@ -80,7 +83,7 @@ IMPORTANT: Return the UTC (Zulu, "Z") times EXACTLY as shown — do NOT convert,
 For each day return:
 - date: "YYYY-MM-DD"
 - dow: weekday as printed, "Mon".."Sun"
-- type: one of "flight", "hsby", "ad", "off", "al", "vto", "sick", "ul", "pl", "other"
+- type: one of "flight", "hsby", "ad", "training", "off", "al", "vto", "sick", "ul", "pl", "other"
 - assignment: one of "A1E", "A1L", "A2E", "A2L", "HSBY", "AD", "OFF", "AL", "VTO", "SICK", "UL", "PL", "CUSTOM"
   (A1E = Aereo 1 Early, A1L = Aereo 1 Late, A2E = Aereo 2 Early, A2L = Aereo 2 Late)
   If you cannot determine A1/A2 or Early/Late, use "CUSTOM"
@@ -88,6 +91,7 @@ For each day return:
   { from: "PSR", to: "STN", dep: "06:25", arr: "08:05", flightNum: "FR1234" }
 - hsbyStart: "HH:MM" in UTC (only if HSBY or AD, if visible)
 - hsbyEnd: "HH:MM" in UTC (only if HSBY or AD, if visible)
+- training: { code, place, start, end } with UTC "HH:MM" times (only if the day has a training session)
 
 Rules:
 - Departure airport is almost always PSR (Pescara)
@@ -223,6 +227,10 @@ Respond ONLY with a valid JSON array, no markdown, no explanation:
     for (const day of days) {
       if (day.hsbyStart) day.hsbyStart = sanitiseTime(day.hsbyStart);
       if (day.hsbyEnd)   day.hsbyEnd   = sanitiseTime(day.hsbyEnd);
+      if (day.training && typeof day.training === 'object') {
+        day.training.start = sanitiseTime(day.training.start);
+        day.training.end   = sanitiseTime(day.training.end);
+      }
       if (Array.isArray(day.flights)) {
         for (const f of day.flights) {
           if (f.dep) f.dep = sanitiseTime(f.dep);

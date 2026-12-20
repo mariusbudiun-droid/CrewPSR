@@ -153,6 +153,19 @@ function buildCalFeedEvents() {
       continue;
     }
 
+    const trg = detail?.training;
+    if (trg && trg.start && trg.start.includes(':')) {
+      const startAt = romeTime(ds, trg.start);
+      let endAt = trg.end && trg.end.includes(':') ? romeTime(ds, trg.end) : new Date(startAt.getTime() + 2 * 3600000);
+      if (endAt <= startAt) endAt = new Date(endAt.getTime() + 864e5);
+      push({
+        uid: `${ds}-TRG`, cat: _calCategory(ds, assign, detail),
+        start: startAt.toISOString(), end: endAt.toISOString(),
+        title: `Training${trg.code ? ' ' + trg.code : ''} ${trg.start}${trg.end ? '–' + trg.end : ''}`,
+        loc: trg.place || '',
+      });
+    }
+
     let tl = null;
     try { tl = getDutyTimeline(ds); } catch (e) {}
     if (!tl || tl.kind !== 'FLIGHTS') continue;
