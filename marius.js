@@ -292,7 +292,7 @@ async function mariusSetApproved(id, val, btn) {
 async function copyBackup() {
   save();
   const data = localStorage.getItem('crewpsr_v1') || '';
-  const text = 'CREWPSR-BACKUP:' + data;
+  const text = data; // plain JSON: a 'NAME:' prefix makes iOS treat it as a link
   const sub = document.getElementById('mariusBackupSub');
   try {
     await navigator.clipboard.writeText(text);
@@ -315,11 +315,20 @@ function openRestoreBackup() {
 function restoreBackup() {
   const err = document.getElementById('restoreErr');
   const show = (t) => { if (err) { err.textContent = t; err.style.display = 'block'; } };
-  let raw = (document.getElementById('restoreText')?.value || '').trim();
-  if (raw.startsWith('CREWPSR-BACKUP:')) raw = raw.slice('CREWPSR-BACKUP:'.length);
-  let data;
-  try { data = JSON.parse(raw); } catch (e) { show('This is not a CrewPSR backup.'); return; }
-  if (!data || typeof data !== 'object' || !data.roster) { show('This backup has no roster in it.'); return; }
+  const raw = (document.getElementById('restoreText')?.value || '').trim();
+  // iOS can turn "CREWPSR-BACKUP:{...}" into a link when it is pasted
+  // (looks like a URL scheme), so the text may arrive percent-encoded.
+  const tries = [raw];
+  try { tries.push(decodeURIComponent(raw)); } catch (e) {}
+  try { tries.push(decodeURIComponent(raw.replace(/\s+/g, ''))); } catch (e) {}
+  let data = null;
+  for (const t of tries) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    if (i < 0 || j <= i) continue;
+    try { data = JSON.parse(t.slice(i, j + 1)); break; } catch (e) {}
+  }
+  if (!data || typeof data !== 'object') { show('This is not a CrewPSR backup (or it is incomplete).'); return; }
+  if (!data.roster) { show('This backup has no roster in it.'); return; }
   localStorage.setItem('crewpsr_v1', JSON.stringify(data));
   location.reload();
 }
