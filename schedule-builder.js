@@ -204,7 +204,7 @@ function _sbScreen() {
 function _sbHeader(titleText, backFn) {
   return `
     <div style="position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);
-                display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 28px) 16px 14px">
+                display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px + min(env(safe-area-inset-top), 1px) * 14) 16px 14px">
       <button onclick="${backFn}" style="padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);
               background:var(--bg);font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;color:var(--text);cursor:pointer">←</button>
       <div style="font-size:18px;font-weight:800;color:var(--text)">${titleText}</div>
