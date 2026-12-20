@@ -11,6 +11,14 @@
 
 const RELEASES = [
   {
+    version: '1.19.0',
+    date: 'Dec 2026',
+    title: 'Import from a screen recording',
+    notes: [
+      "🎥 Record your screen while you slowly scroll the Roster list in the Ryanair Connect app, then choose the video in Import: no more screenshots one by one",
+    ],
+  },
+  {
     version: '1.18.0',
     date: 'Dec 2026',
     title: 'Import from the Ryanair Connect app',

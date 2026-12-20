@@ -164,7 +164,7 @@ function triggerRosterImport() {
   document.getElementById('settingModalTitle').textContent = 'Import Roster';
   document.getElementById('settingModalBody').innerHTML = `
     <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
-      Upload screenshots of your roster. The AI will read them and update your calendar.
+      Upload a screen recording or screenshots of your roster. The AI will read them and update your calendar.
     </div>
 
     <div style="background:var(--blue-lt);border:1px solid var(--blue);border-radius:12px;
@@ -173,9 +173,13 @@ function triggerRosterImport() {
                   color:var(--blue);margin-bottom:8px">Ryanair Connect app</div>
       <ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--text)">
         <li>Open <strong>Roster</strong> (the list with CHECKIN, flights and times, not the Calendar grid)</li>
-        <li>Take a screenshot, scroll down, take another… until the last day you need</li>
-        <li>Come back here and select <strong>all the screenshots at once</strong>, in order (max ${_MAX_IMPORT_FILES})</li>
+        <li>Open Control Center and tap <strong>Screen Recording</strong></li>
+        <li>Scroll the list <strong>slowly</strong> down to the last day you need, then stop the recording</li>
+        <li>Come back here and choose the video</li>
       </ol>
+      <div style="font-size:12px;color:var(--text2);margin-top:8px;line-height:1.5">
+        Or take screenshots while you scroll and select <strong>all of them at once</strong>, in order (max ${_MAX_IMPORT_FILES}).
+      </div>
     </div>
 
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;
@@ -186,7 +190,7 @@ function triggerRosterImport() {
 
     <button class="btn" onclick="triggerScreenshotImport()"
             style="background:var(--blue);color:white;margin-bottom:8px">
-      📷 Choose roster screenshots
+      📷 Choose video or screenshots
     </button>
     <button class="btn secondary" onclick="closeModal('settingModal')">Cancel</button>
   `;
@@ -251,7 +255,7 @@ function triggerScreenshotImport() {
 
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = 'image/*';
+  input.accept = 'image/*,video/*';
   input.multiple = true;   // Connect app Roster list: several screenshots at once
   input.style.cssText = 'position:fixed;top:-100px;left:-100px;opacity:0;width:1px;height:1px';
   document.body.appendChild(input);
@@ -281,7 +285,8 @@ function triggerScreenshotImport() {
       };
 
       let results;
-      if (files.length === 1) {
+      const isVideo = f => /^video\//.test(f.type) || /\.(mov|mp4|m4v)$/i.test(f.name || '');
+      if (files.length === 1 && !isVideo(files[0])) {
         // One screenshot (web roster): tall ones get cut into overlapping
         // pieces, one request each — one long image made the AI stop early.
         const pieces = await _splitRosterImage(files[0]);
@@ -295,7 +300,17 @@ function triggerScreenshotImport() {
         // the last image of the previous one so a day cut between two
         // screenshots is read whole at least once.
         const pieces = [];
-        for (const f of files) pieces.push(...await _splitRosterImage(f, true));
+        for (const f of files) {
+          if (isVideo(f)) {
+            // Screen recording of the Connect app Roster list: take frames
+            // while it scrolls, one every ~70% of a screen.
+            pieces.push(...await _videoToFrames(f, (msg) => _showImportOverlay(msg)));
+          } else {
+            pieces.push(...await _splitRosterImage(f, true));
+          }
+        }
+        if (pieces.length > _MAX_IMPORT_PIECES) pieces.length = _MAX_IMPORT_PIECES;
+        if (!pieces.length) throw new Error('Could not read the video. Try again or use screenshots.');
         const groups = [];
         for (let i = 0; i < pieces.length; i += 3) {
           groups.push(pieces.slice(i, i + 4));
@@ -335,6 +350,118 @@ function triggerScreenshotImport() {
 }
 
 const _MAX_IMPORT_FILES = 20;
+const _MAX_IMPORT_PIECES = 40;
+
+// ── Screen recording → frames ─────────────────────────────────
+// The user records the screen while scrolling the Connect app Roster list.
+// We sample the video every 0.25 s, measure how far the list scrolled between
+// samples (by matching the brightness profile of the rows), and keep a frame
+// each time ~70% of a screen has scrolled by, plus the last one. Static top
+// and bottom bars are left out of the measurement.
+function _seekVideo(video, t) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    video.addEventListener('seeked', finish, { once: true });
+    setTimeout(finish, 1500);
+    video.currentTime = t;
+  });
+}
+
+async function _videoToFrames(file, onProgress) {
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.preload = 'auto';
+  video.src = url;
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadeddata = resolve;
+      video.onerror = () => reject(new Error('This video format cannot be read. Try screenshots.'));
+      video.load();
+      setTimeout(() => reject(new Error('The video took too long to open. Try screenshots.')), 15000);
+    });
+    // iOS Safari only paints frames after playback has started once
+    try { await video.play(); video.pause(); } catch (e) {}
+
+    const W = video.videoWidth, H = video.videoHeight;
+    const duration = Math.min(video.duration || 0, 180);
+    if (!W || !H || !duration) throw new Error('Could not read the video. Try screenshots.');
+
+    // Small canvas for measuring scroll, big one for the frames we keep
+    const SW = 60, SH = 300;
+    const small = document.createElement('canvas');
+    small.width = SW; small.height = SH;
+    const sctx = small.getContext('2d', { willReadFrequently: true });
+    const lo = Math.round(SH * 0.14), hi = Math.round(SH * 0.92);   // skip header / home bar
+    const profile = () => {
+      sctx.drawImage(video, 0, 0, SW, SH);
+      const px = sctx.getImageData(0, 0, SW, SH).data;
+      const rows = new Float32Array(SH);
+      for (let y = 0; y < SH; y++) {
+        let sum = 0;
+        for (let x = 0; x < SW; x++) {
+          const i = (y * SW + x) * 4;
+          sum += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+        }
+        rows[y] = sum / SW;
+      }
+      return rows;
+    };
+    // Scroll (in small-canvas rows) from prev to cur: content moves up by s
+    const shiftBetween = (prev, cur) => {
+      let best = 0, bestErr = Infinity;
+      for (let sh = -40; sh <= 160; sh++) {
+        let err = 0, n = 0;
+        for (let y = lo; y < hi; y++) {
+          const py = y + sh;
+          if (py < lo || py >= hi) continue;
+          err += Math.abs(prev[py] - cur[y]); n++;
+        }
+        if (n < (hi - lo) * 0.3) continue;
+        err /= n;
+        if (err < bestErr - 0.01) { bestErr = err; best = sh; }
+      }
+      return best;
+    };
+
+    const scale = Math.min(1, 1000 / W);
+    const big = document.createElement('canvas');
+    big.width = Math.round(W * scale); big.height = Math.round(H * scale);
+    const bctx = big.getContext('2d');
+    const grab = () => {
+      bctx.drawImage(video, 0, 0, big.width, big.height);
+      return { base64: big.toDataURL('image/jpeg', 0.85).split(',')[1], mediaType: 'image/jpeg' };
+    };
+
+    const keepAfter = (hi - lo) * 0.7;
+    const out = [];
+    let prev = null, moved = 0, lastKeptT = -1;
+    const step = 0.25;
+    for (let t = 0; t <= duration; t += step) {
+      await _seekVideo(video, Math.min(t, duration - 0.05));
+      const cur = profile();
+      if (!prev) { out.push(grab()); lastKeptT = t; prev = cur; continue; }
+      moved += Math.max(0, shiftBetween(prev, cur));
+      prev = cur;
+      if (moved >= keepAfter) { out.push(grab()); lastKeptT = t; moved = 0; }
+      if (out.length >= _MAX_IMPORT_PIECES) break;
+      if (onProgress && Math.round(t / step) % 8 === 0) {
+        onProgress(`Reading the video… ${Math.round(t / duration * 100)}%\n⚠️ Please don't close the app`);
+      }
+    }
+    if (moved > 0 && lastKeptT < duration - step && out.length < _MAX_IMPORT_PIECES) {
+      await _seekVideo(video, Math.max(0, duration - 0.05));
+      out.push(grab());
+    }
+    return out;
+  } finally {
+    URL.revokeObjectURL(url);
+    video.removeAttribute('src');
+  }
+}
 
 // ── Image split + date fixes for the AI import ─────────────────
 const _DOW_IDX = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
