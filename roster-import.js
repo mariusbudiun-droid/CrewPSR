@@ -744,7 +744,7 @@ function showImportPreview(parsed) {
     <div style="position:fixed;inset:0;background:var(--bg);z-index:300;overflow-y:auto;
                 padding-bottom:max(20px,env(safe-area-inset-bottom))" id="importPreviewScreen">
       <div style="display:flex;align-items:center;justify-content:space-between;
-                  padding:14px 16px;padding-top:calc(env(safe-area-inset-top) + 10px);
+                  padding:14px 16px;padding-top:calc(env(safe-area-inset-top) + 28px);
                   background:var(--surface);border-bottom:1px solid var(--border);
                   position:sticky;top:0;z-index:10">
         <button onclick="closeImportPreview()"
