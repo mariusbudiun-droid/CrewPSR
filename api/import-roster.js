@@ -57,10 +57,11 @@ FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
   * "00:00 Z  [OFF]  21:00 Z" = day off → type "off", no times.
   * "10:30 Z PSR  [Home Standby / HSBY]  21:30 Z" = type "hsby", hsbyStart "10:30", hsbyEnd "21:30".
   * Airport duty (AD) the same way, with type "ad" and its two Z times.
-  * Other codes (L, VTO, A/L, SICK, ...) → see the codes list below, no times needed.
+  * Leave: the box can show a name and a code (e.g. "Annual Leave / A/L", "Parental Leave / PR/L", "Unpaid Leave / UL"). Use the specific leave type: A/L → "al", PR/L → "pl", UL → "ul". Only if the box shows just "L" with no other detail → type "other", assignment "L".
+  * Other codes (VTO, SICK, ...) → see the codes list below, no times needed.
 
 FORMAT 2 — Ryanair Connect APP, "Calendar" month grid:
-- Month title like "December 2026", then a Mon..Sun grid. Each day number has a code under it: OFF, L, AD, VTO, H... (= HSBY, the label is cut), or "4 ✈" (= a flight day with 4 sectors).
+- Month title like "December 2026", then a Mon..Sun grid. Each day number has a code under it: OFF, L (= any leave, type unknown → type "other", assignment "L"), AD, VTO, H... (= HSBY, the label is cut), or "4 ✈" (= a flight day with 4 sectors).
 - The grid has NO times and NO flight details. Return the days with a code (OFF, AD, VTO, HSBY, L, ...), without times. Do NOT return the "N ✈" flight days at all (their details come from the Roster list).
 - Take month and year from the month title above that grid. The grid may show two months: keep them apart.
 
