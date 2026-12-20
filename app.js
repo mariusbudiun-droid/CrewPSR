@@ -4,7 +4,7 @@
 // Bump this when releasing a new version. The number is shown in the
 // Info screen footer AND used by sw.js for the cache name (so a bump
 // invalidates the old cache automatically). Keep in sync with sw.js APP_VERSION.
-const APP_VERSION = '1.21.2';
+const APP_VERSION = '1.21.3';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -247,41 +247,67 @@ function checkForUpdates() {
   btn.disabled = true;
   msg.style.display = 'none';
 
-  if (!navigator.onLine) {
+  const showMsg = (text) => {
     btn.innerHTML = '🔄 Check for updates';
     btn.disabled = false;
-    msg.textContent = '✈️ Sei offline — sei già alla versione più recente installata!';
+    msg.textContent = text;
     msg.style.color = 'var(--yellow)';
     msg.style.display = 'block';
+  };
+
+  if (!navigator.onLine) {
+    showMsg('✈️ Sei offline — sei già alla versione più recente installata!');
     return;
   }
 
+  // Ask the server which version is live (sw.js carries APP_VERSION).
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-
-  fetch(location.href, { method: 'HEAD', cache: 'no-store', signal: controller.signal })
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  fetch('/sw.js?v=' + Date.now(), { cache: 'no-store', signal: controller.signal })
     .then(res => {
+      if (!res || !res.ok) throw new Error('bad response');
+      return res.text();
+    })
+    .then(async (txt) => {
       clearTimeout(timeout);
-      if (!res || !res.ok) throw new Error('null or bad response');
-
-      if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage('FORCE_UPDATE');
-        setTimeout(() => location.reload(), 2000);
-      } else {
-        location.reload();
+      const m = txt.match(/APP_VERSION\s*=\s*'([^']+)'/);
+      const live = m ? m[1] : null;
+      if (live && live === APP_VERSION) {
+        showMsg(`✅ Sei già alla versione più recente (v${APP_VERSION}).`);
+        return;
       }
+      btn.textContent = `⏳ Updating to v${live || 'new'}...`;
+      // Install the new service worker, wait for it to take over, then
+      // throw away every cached file so the reload comes from the network.
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update().catch(() => {});
+            const sw = reg.installing || reg.waiting;
+            if (sw) {
+              await new Promise(resolve => {
+                const t = setTimeout(resolve, 8000);
+                const done = () => { if (sw.state === 'activated' || sw.state === 'redundant') { clearTimeout(t); resolve(); } };
+                sw.addEventListener('statechange', done);
+                done();
+              });
+            }
+          }
+        }
+        if (window.caches) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      location.reload();
     })
     .catch(err => {
       clearTimeout(timeout);
-      btn.innerHTML = '🔄 Check for updates';
-      btn.disabled = false;
-
       const isOffline = err.name === 'AbortError' || !navigator.onLine;
-      msg.textContent = isOffline
+      showMsg(isOffline
         ? '✈️ Sei offline — sei già alla versione più recente installata!'
-        : '⚠️ Impossibile raggiungere il server. Riprova quando sei connesso.';
-      msg.style.color = 'var(--yellow)';
-      msg.style.display = 'block';
+        : '⚠️ Impossibile raggiungere il server. Riprova quando sei connesso.');
     });
 }
 
