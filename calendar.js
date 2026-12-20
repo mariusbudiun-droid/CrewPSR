@@ -14,8 +14,8 @@
     .dd-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 16px;
-      height: max(52px, calc(44px + env(safe-area-inset-top)));
-      padding-top: env(safe-area-inset-top);
+      height: calc(52px + env(safe-area-inset-top));
+      padding-top: calc(env(safe-area-inset-top) + 8px);
       background: var(--surface); border-bottom: 1px solid var(--border);
       flex-shrink: 0; gap: 8px;
     }
@@ -113,8 +113,7 @@
     .cal-topbar-row1 {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 16px;
-      height: max(52px, calc(44px + env(safe-area-inset-top)));
-      padding-top: env(safe-area-inset-top);
+      height: 52px;
     }
     .cal-topbar-title { font-size: 17px; font-weight: 700; color: var(--text); }
     .cal-import-btn {

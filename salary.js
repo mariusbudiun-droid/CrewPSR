@@ -247,7 +247,7 @@ function openSalary(payMonth) {
   scr.innerHTML = `
     <div style="position:sticky;top:0;z-index:5;background:var(--surface);
                 border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;
-                padding:max(14px,env(safe-area-inset-top)) 16px 14px">
+                padding:calc(env(safe-area-inset-top) + 10px) 16px 14px">
       <button onclick="closeSalary()"
         style="padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);
                background:var(--bg);font-family:'Outfit',sans-serif;font-size:14px;

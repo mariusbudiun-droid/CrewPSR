@@ -648,6 +648,7 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
+html { background: var(--bg); }
 
 body {
   background: var(--bg);
@@ -674,7 +675,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  padding-top: max(14px, env(safe-area-inset-top));
+  /* iOS blurs the strip just under the status bar: keep the text clear of it */
+  padding-top: calc(env(safe-area-inset-top) + 12px);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -1339,7 +1341,7 @@ select option { background: var(--surface); color: var(--text); }
   flex-direction: column;
   align-items: center;
   padding: 48px 28px 28px;
-  padding-top: max(48px, env(safe-area-inset-top));
+  padding-top: max(48px, calc(env(safe-area-inset-top) + 16px));
   overflow-y: auto;
   text-align: center;
 }
@@ -1587,6 +1589,11 @@ html[data-glass="1"][data-mode="dark"] {
 [data-glass="1"] body {
   --surface: color-mix(in srgb, var(--glass-solid) var(--glass-alpha), transparent);
   --border:  color-mix(in srgb, var(--glass-line) 70%, transparent);
+  background: transparent;
+}
+/* Gradient on the root so it fills the whole screen, also the strip that
+   iOS leaves below body when the app runs under the status bar. */
+html[data-glass="1"] {
   background:
     radial-gradient(circle at 12% 8%,  color-mix(in srgb, var(--sky)  45%, transparent) 0, transparent 46%),
     radial-gradient(circle at 92% 34%, color-mix(in srgb, var(--late) 32%, transparent) 0, transparent 44%),
