@@ -158,6 +158,14 @@ function openMariusPanel() {
       <div style="color:var(--text3)">›</div>
     </div>
 
+    <div class="marius-tile" onclick="copyBackup(this)">
+      <div class="marius-tile-icon">💾</div>
+      <div style="flex:1">
+        <div class="marius-tile-title">Copy backup</div>
+        <div class="marius-tile-sub" id="mariusBackupSub">Copia tutti i dati dell'app, per reinstallarla senza perdere nulla</div>
+      </div>
+    </div>
+
     <div class="marius-tile marius-tile-muted">
       <div class="marius-tile-icon">🩺</div>
       <div style="flex:1">
@@ -275,6 +283,47 @@ async function mariusSetApproved(id, val, btn) {
   }
 }
 
+// ══════════════════════════════════════════════════════════════
+// BACKUP / RESTORE — move all local data to a fresh Home Screen install
+// ══════════════════════════════════════════════════════════════
+// Everything the app keeps lives in localStorage 'crewpsr_v1' (APP).
+// Copy it here; on a new install, the setup screen has "Restore from a
+// backup" (restoreBackup in this file) to paste it back.
+async function copyBackup() {
+  save();
+  const data = localStorage.getItem('crewpsr_v1') || '';
+  const text = 'CREWPSR-BACKUP:' + data;
+  const sub = document.getElementById('mariusBackupSub');
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e2) {}
+    ta.remove();
+  }
+  if (sub) sub.innerHTML = `<b style="color:var(--green,#16a34a)">Copiato (${Math.round(text.length / 1024)} KB). Incollalo in Note per sicurezza.</b>`;
+}
+
+function openRestoreBackup() {
+  const box = document.getElementById('restoreBox');
+  if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+function restoreBackup() {
+  const err = document.getElementById('restoreErr');
+  const show = (t) => { if (err) { err.textContent = t; err.style.display = 'block'; } };
+  let raw = (document.getElementById('restoreText')?.value || '').trim();
+  if (raw.startsWith('CREWPSR-BACKUP:')) raw = raw.slice('CREWPSR-BACKUP:'.length);
+  let data;
+  try { data = JSON.parse(raw); } catch (e) { show('This is not a CrewPSR backup.'); return; }
+  if (!data || typeof data !== 'object' || !data.roster) { show('This backup has no roster in it.'); return; }
+  localStorage.setItem('crewpsr_v1', JSON.stringify(data));
+  location.reload();
+}
+
 // ── Boot: restore chrome if already unlocked ─────────────────────
 function initMariusMode() {
   if (APP.mariusMode) applyMariusChrome();
@@ -287,4 +336,7 @@ window.openMariusPanel   = openMariusPanel;
 window.initMariusMode    = initMariusMode;
 window.openApproveUsers  = openApproveUsers;
 window.mariusSetApproved = mariusSetApproved;
+window.copyBackup        = copyBackup;
+window.openRestoreBackup = openRestoreBackup;
+window.restoreBackup     = restoreBackup;
 window._mariusRenderUsers = _mariusRenderUsers;

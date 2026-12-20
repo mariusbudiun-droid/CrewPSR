@@ -134,6 +134,19 @@
       <button class="btn" onclick="finishSetup()">Get started →</button>
     </div>
   </div>
+  <div style="text-align:center;margin:18px 0 8px">
+    <button onclick="openRestoreBackup()" style="background:none;border:none;color:var(--text3);font-size:12px;text-decoration:underline;cursor:pointer">
+      Restore from a backup
+    </button>
+  </div>
+  <div id="restoreBox" style="display:none;max-width:420px;margin:0 auto 24px;padding:0 4px">
+    <div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:8px">
+      Paste the backup you copied from the old CrewPSR (long-press → Paste).
+    </div>
+    <textarea id="restoreText" rows="5" style="width:100%;box-sizing:border-box;font-size:12px;font-family:monospace"></textarea>
+    <div id="restoreErr" style="display:none;color:var(--red);font-size:12px;margin:6px 0"></div>
+    <button class="btn" style="margin-top:8px" onclick="restoreBackup()">Restore</button>
+  </div>
 </div>
 
 <!-- ══ MAIN APP ══ -->
