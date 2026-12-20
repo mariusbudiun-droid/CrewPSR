@@ -96,7 +96,7 @@ function exitMariusMode() {
 }
 
 // ── Visual chrome: amber accent + badge while in Marius mode ─────
-// Adds a body class the stylesheet keys off, plus a floating badge.
+// Adds a body class the stylesheet keys off, plus a badge in the top bar.
 function applyMariusChrome() {
   const on = !!APP.mariusMode;
   document.body.classList.toggle('marius-mode', on);
@@ -107,9 +107,12 @@ function applyMariusChrome() {
       badge = document.createElement('div');
       badge.id = 'mariusBadge';
       badge.textContent = 'MARIUS MODE';
-      badge.onclick = openMariusPanel;
-      document.body.appendChild(badge);
+      badge.onclick = (e) => { e.stopPropagation(); openMariusPanel(); };
     }
+    // Sits in the top bar, right after the CrewPSR logo.
+    const logo = document.querySelector('.topbar-logo');
+    if (logo && badge.previousElementSibling !== logo) logo.after(badge);
+    else if (!logo && !badge.parentNode) document.body.appendChild(badge);
   } else if (badge) {
     badge.remove();
   }
