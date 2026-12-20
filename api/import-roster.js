@@ -1,5 +1,5 @@
 // Vercel Serverless Function — api/import-roster.js
-// Receives base64 image, calls Gemini 2.5 Pro Vision, returns structured roster JSON.
+// Receives one base64 image (or several consecutive ones), calls Gemini 2.5 Pro Vision, returns structured roster JSON.
 //
 // Migrated from Anthropic Claude → Google Gemini on v1.10.0.
 // Why: Gemini has a free tier (100 RPD on 2.5 Pro) sufficient for this app's
@@ -20,31 +20,62 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server' });
 
-  const { imageBase64, mediaType, role, today, part } = req.body;
-  if (!imageBase64) return res.status(400).json({ error: 'No image provided' });
+  const { imageBase64, mediaType, role, today, part, images: imagesIn } = req.body;
+  // Either one image (imageBase64) or several consecutive screenshots in order
+  // (images: [{ base64, mediaType }]) — the Ryanair Connect app Roster list
+  // only shows ~1.5 days per screen, so users pick several at once.
+  const images = Array.isArray(imagesIn) && imagesIn.length
+    ? imagesIn.filter(im => im && im.base64).slice(0, 6)
+    : (imageBase64 ? [{ base64: imageBase64, mediaType }] : []);
+  if (!images.length) return res.status(400).json({ error: 'No image provided' });
 
   const isPilot = role === 'pilot';
   const roleContext = isPilot
     ? `This is a PILOT roster from Ryanair Connect. Pilots at PSR follow an 18-day cycle: 5 Early + 4 Off + 5 Late + 4 Off. Flight numbers and routes are typically visible alongside duties.`
     : `This is a CABIN CREW roster from Ryanair Connect. Cabin crew at PSR follow a 16-day cycle: 5 Early + 3 Off + 5 Late + 3 Off.`;
 
-  const prompt = `You are extracting roster data from a Ryanair Connect screenshot.
+  const multi = images.length > 1;
+  const prompt = `You are extracting roster data from Ryanair Connect screenshot${multi ? 's' : ''}.
 
 ${roleContext}
 
-Analyze this roster screenshot and extract ALL visible duty days.
-${part ? `\nThis image is ${part} of a longer roster screenshot that was cut in pieces. Extract every complete row you can see; skip a row only if it is cut off at the top or bottom edge.\n` : ''}
+Analyze ${multi ? `these ${images.length} screenshots` : 'this roster screenshot'} and extract ALL visible duty days.
+${multi ? `\nThe ${images.length} images are CONSECUTIVE screenshots of the same scrolling list, in order (image 1 is the top). Consecutive images usually overlap a little. A duty can start at the bottom of one image and continue at the top of the next: join them into one day. Return each date only once. If the FIRST image starts in the middle of a duty whose date is not visible above it, skip those rows.\n` : ''}${part ? `\nThis is ${part} of a longer roster that was cut in pieces. Extract every complete day you can see; skip a day only if its date is cut off.\n` : ''}
 ${today ? `Today is ${today}.` : ''}
 
-HOW TO READ THE TABLE:
+THE SCREENSHOT CAN BE ONE OF THREE FORMATS:
+
+FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
+- Card header: "DUTY" (or the duty code) on the left, "FLIGHT TIME: 6h 40m" on the right. Ignore FLIGHT TIME, "VTO Offer Available", "SEE ACTIONS" and red dots.
+- Below it the date: "22 DEC 26, TUE" = 22 December 2026, Tuesday. The two digits after the month are the YEAR.
+- Then rows. Every time is printed twice: a big time with "Z" (UTC) and under it a smaller time with "LT" (local time of that airport). ALWAYS use the "Z" time, NEVER the "LT" time.
+  * "14:00 Z PSR / 15:00 LT  CHECKIN" = check-in (do not return it as a flight).
+  * "14:45 Z PSR  [FR928]  TRN 16:05 Z" = flight FR928 from PSR dep 14:45 to TRN arr 16:05 (left = departure airport and time, right = arrival airport and time).
+  * "CHECKOUT  PSR 23:10 Z" = check-out (do not return it as a flight).
+- A duty that ends after midnight shows a SECOND date line inside the same card (e.g. "8 JAN 27, FRI" with check-in and flights, then "9 JAN 27, SAT" with only CHECKOUT). That second date line is only the end of the first duty: all its flights belong to the first date, and do NOT return a day for the second date from that card. A day is returned only from a card where that date is the FIRST date line.
+- A card without flights shows a box with the code between two Z times:
+  * "00:00 Z  [OFF]  21:00 Z" = day off → type "off", no times.
+  * "10:30 Z PSR  [Home Standby / HSBY]  21:30 Z" = type "hsby", hsbyStart "10:30", hsbyEnd "21:30".
+  * Airport duty (AD) the same way, with type "ad" and its two Z times.
+  * Leave: grey card header "LEAVE", and the box shows the leave code, sometimes with a suffix: "A/L A" or "A/L" → type "al"; "PR/L(IT)" or "PR/L" → type "pl"; "UL" or "U/L" → type "ul". Ignore the 00:00 Z / 23:59 Z times. Any other leave code → type "other" with assignment set to the code. Only if a day shows just "L" with no other detail → type "other", assignment "L".
+  * Other codes (VTO, SICK, ...) → see the codes list below, no times needed.
+
+FORMAT 2 — Ryanair Connect APP, "Calendar" month grid:
+- Month title like "December 2026", then a Mon..Sun grid. Each day number has a code under it: OFF, L (= any leave, type unknown → type "other", assignment "L"), AD, VTO, H... (= HSBY, the label is cut), or "4 ✈" (= a flight day with 4 sectors).
+- The grid has NO times and NO flight details. Return the days with a code (OFF, AD, VTO, HSBY, L, ...), without times. Do NOT return the "N ✈" flight days at all (their details come from the Roster list).
+- Take month and year from the month title above that grid. The grid may show two months: keep them apart.
+
+FORMAT 3 — connect.ryanair.com web roster table (see below).
+
+HOW TO READ THE WEB TABLE (FORMAT 3):
 - The roster has TWO tables: "PUBLISHED ROSTER" and below it "THE REST OF THIS ROSTER IS PLANNED". Extract the rows of BOTH tables, down to the very last row. Never stop after the first table.
 - Each row starts with a date like "1 Jan 27, Fri" = day 1, month Jan, year 2027, weekday Fri. The two digits after the month are the YEAR (26 = 2026, 27 = 2027), never the day. The roster often crosses New Year: "31 Dec 26" is followed by "1 Jan 27". Always take the year from the row itself.
 - A date row can have several lines (CHECK-IN, flights, CHECK-OUT). All lines until the next date belong to that date.
 - A CHECK-OUT time at the top of a date (e.g. "9 Jan 27  CHECK-OUT 00:15 Z" followed by "HSBY") is the end of the previous night's duty. Ignore that CHECK-OUT for this date and read the rest of the row (here: HSBY with its own times).
 - "DH FR985" is a deadhead (positioning) flight: return it as a normal flight with flightNum "DH FR985".
-- Codes: HSBY = Home Standby, AD = Airport Duty, OFF = day off, A/L = annual leave (al), PR/L = parental leave (pl), VTO, SICK, UL. Any other code with no flights (B/HOL, NTSP, ...) → type "other" with assignment set to the code.
+- Codes (all formats): HSBY = Home Standby, AD = Airport Duty, OFF = day off, A/L = annual leave (al), PR/L = parental leave (pl), VTO, SICK, UL. Any other code with no flights (L, B/HOL, NTSP, ...) → type "other" with assignment set to the code exactly as printed (e.g. "L").
 
-IMPORTANT: Times in Ryanair Connect are in UTC (Zulu time). Return them EXACTLY as shown — do NOT convert. The app will handle timezone conversion.
+IMPORTANT: Return the UTC (Zulu, "Z") times EXACTLY as shown — do NOT convert, and never use the "LT" times. The app will handle timezone conversion.
 
 For each day return:
 - date: "YYYY-MM-DD"
@@ -65,7 +96,7 @@ Rules:
 - If a day shows flight numbers and routes, it's a flight day
 - HSBY = Home Standby, AD = Airport Duty
 - OFF = day off (including rest days)
-- Include every date row that is visible, from the first to the last, in both tables
+- Include every date that is visible, from the first to the last (in the web table: in both tables)
 
 Respond ONLY with a valid JSON array, no markdown, no explanation:
 [
@@ -95,12 +126,9 @@ Respond ONLY with a valid JSON array, no markdown, no explanation:
         contents: [{
           role: 'user',
           parts: [
-            {
-              inlineData: {
-                mimeType: mediaType || 'image/jpeg',
-                data: imageBase64,
-              },
-            },
+            ...images.map(im => ({
+              inlineData: { mimeType: im.mediaType || 'image/jpeg', data: im.base64 },
+            })),
             { text: prompt },
           ],
         }],

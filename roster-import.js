@@ -157,41 +157,36 @@ function parseRosterText(text) {
 // IMPORT ENTRY POINT
 // ══════════════════════════════════════════════════════════════
 // Shows a brief instructional modal with the exact steps to get the right
-// screenshot (from connect.ryanair.com, NOT the Crew Member app calendar),
+// screenshots (Connect app Roster list, or the connect.ryanair.com table),
 // then opens the file picker. The instructions matter — many users were
 // uploading the wrong screenshot before this was added.
 function triggerRosterImport() {
   document.getElementById('settingModalTitle').textContent = 'Import Roster';
   document.getElementById('settingModalBody').innerHTML = `
     <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
-      Upload a screenshot of your roster from <strong>connect.ryanair.com</strong>.
-      The AI will read it and update your calendar.
+      Upload screenshots of your roster. The AI will read them and update your calendar.
     </div>
 
     <div style="background:var(--blue-lt);border:1px solid var(--blue);border-radius:12px;
-                padding:12px 14px;margin-bottom:14px">
+                padding:12px 14px;margin-bottom:10px">
       <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
-                  color:var(--blue);margin-bottom:8px">How to get the screenshot</div>
+                  color:var(--blue);margin-bottom:8px">Ryanair Connect app</div>
       <ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--text)">
-        <li>Go to <strong>connect.ryanair.com</strong> in your browser</li>
-        <li>Login with your credentials</li>
-        <li>Open the menu and find <strong>Roster</strong></li>
-        <li>Save it as image or take a screenshot</li>
-        <li>Come back here and upload it</li>
+        <li>Open <strong>Roster</strong> (the list with CHECKIN, flights and times, not the Calendar grid)</li>
+        <li>Take a screenshot, scroll down, take another… until the last day you need</li>
+        <li>Come back here and select <strong>all the screenshots at once</strong>, in order (max ${_MAX_IMPORT_FILES})</li>
       </ol>
     </div>
 
-    <div style="background:var(--yellow-lt);border-left:3px solid var(--yellow);
-                border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:12px;
-                line-height:1.5;color:var(--text2)">
-      ⚠️ <strong>Not the Ryanair Crew Member app calendar.</strong>
-      That one looks like a calendar grid — it won't work. We need the roster
-      table from connect.ryanair.com.
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;
+                padding:10px 14px;margin-bottom:16px;font-size:12px;line-height:1.5;color:var(--text2)">
+      Or from <strong>connect.ryanair.com</strong> in the browser: open <strong>Roster</strong>
+      and upload one screenshot of the whole table.
     </div>
 
     <button class="btn" onclick="triggerScreenshotImport()"
             style="background:var(--blue);color:white;margin-bottom:8px">
-      📷 Choose roster screenshot
+      📷 Choose roster screenshots
     </button>
     <button class="btn secondary" onclick="closeModal('settingModal')">Cancel</button>
   `;
@@ -257,32 +252,25 @@ function triggerScreenshotImport() {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
+  input.multiple = true;   // Connect app Roster list: several screenshots at once
   input.style.cssText = 'position:fixed;top:-100px;left:-100px;opacity:0;width:1px;height:1px';
   document.body.appendChild(input);
 
   input.onchange = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []).slice(0, _MAX_IMPORT_FILES);
     document.body.removeChild(input);
-    if (!file) return;
+    if (!files.length) return;
 
-    _showImportOverlay('Sending to AI…\nThis can take up to 1 minute\n⚠️ Please don\'t close the app');
+    _showImportOverlay(`Sending ${files.length > 1 ? files.length + ' screenshots' : 'to AI'}…\nThis can take up to 1 minute\n⚠️ Please don't close the app`);
 
     try {
-      // Tall screenshots (the full Connect roster is ~3x taller than wide)
-      // get cut into overlapping pieces: one long image made the AI stop
-      // after the first weeks, so late-December/January rows were lost.
-      const pieces = await _splitRosterImage(file);
       const today = toDateStr(new Date());
       const role = APP.role || 'cabin';
-
-      const results = await Promise.all(pieces.map(async (pc, i) => {
+      const post = async (body) => {
         const response = await fetch('/api/import-roster', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            imageBase64: pc.base64, mediaType: pc.mediaType, role, today,
-            part: pieces.length > 1 ? `part ${i + 1} of ${pieces.length}` : undefined,
-          }),
+          body: JSON.stringify({ ...body, role, today }),
         });
         const result = await response.json();
         if (!response.ok || !result.success) {
@@ -290,7 +278,36 @@ function triggerScreenshotImport() {
           throw new Error((result.error || `Server error ${response.status}`) + detail);
         }
         return result.days || [];
-      }));
+      };
+
+      let results;
+      if (files.length === 1) {
+        // One screenshot (web roster): tall ones get cut into overlapping
+        // pieces, one request each — one long image made the AI stop early.
+        const pieces = await _splitRosterImage(files[0]);
+        results = await Promise.all(pieces.map((pc, i) => post({
+          imageBase64: pc.base64, mediaType: pc.mediaType,
+          part: pieces.length > 1 ? `part ${i + 1} of ${pieces.length}` : undefined,
+        })));
+      } else {
+        // Several screenshots of the Connect app Roster list, in the order
+        // picked. Sent in groups of 4 consecutive images; each group repeats
+        // the last image of the previous one so a day cut between two
+        // screenshots is read whole at least once.
+        const pieces = [];
+        for (const f of files) pieces.push(...await _splitRosterImage(f, true));
+        const groups = [];
+        for (let i = 0; i < pieces.length; i += 3) {
+          groups.push(pieces.slice(i, i + 4));
+          if (i + 4 >= pieces.length) break;
+        }
+        results = [];
+        for (let i = 0; i < groups.length; i += 2) {   // max 2 requests at a time
+          _showImportOverlay(`Reading screenshots… ${Math.min(i + 2, groups.length)}/${groups.length}\n⚠️ Please don't close the app`);
+          results.push(...await Promise.all(groups.slice(i, i + 2).map(g =>
+            post({ images: g.map(pc => ({ base64: pc.base64, mediaType: pc.mediaType })) }))));
+        }
+      }
       _hideImportOverlay();
 
       const days = _mergeVisionDays(results);
@@ -299,8 +316,7 @@ function triggerScreenshotImport() {
         return;
       }
 
-      const result = { days };
-      const parsed = convertVisionDays(result.days);
+      const parsed = convertVisionDays(days);
       if (Object.keys(parsed).length === 0) {
         _showImportError('Could not parse any days from the screenshot.');
         return;
@@ -317,6 +333,8 @@ function triggerScreenshotImport() {
   // Small delay needed on iOS before triggering
   setTimeout(() => input.click(), 80);
 }
+
+const _MAX_IMPORT_FILES = 20;
 
 // ── Image split + date fixes for the AI import ─────────────────
 const _DOW_IDX = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
@@ -340,19 +358,24 @@ function _fileToBase64(file) {
   });
 }
 
-// Returns [{base64, mediaType}]. Images taller than 2× their width are cut
-// in horizontal pieces (~1.4× width tall) with 12% overlap so no row is lost.
-async function _splitRosterImage(file) {
+// Returns [{base64, mediaType}]. Images taller than 2.5× their width (the
+// full web roster) are cut in horizontal pieces (~1.4× width tall) with 12%
+// overlap so no row is lost. A normal phone screenshot (~2.2×) stays whole.
+// With shrink=true (several screenshots in one request) every image is
+// re-encoded as a JPEG ≤1000 px wide so the request stays small.
+async function _splitRosterImage(file, shrink) {
   const whole = async () => [{ base64: await _fileToBase64(file), mediaType: file.type || 'image/jpeg' }];
   let img;
   try { img = await _loadImage(file); } catch (e) { return whole(); }
   const W = img.naturalWidth, H = img.naturalHeight;
-  if (!W || !H || H / W <= 2) return whole();
+  if (!W || !H) return whole();
+  const tall = H / W > 2.5;
+  if (!tall && !shrink) return whole();
 
-  const n = Math.min(4, Math.ceil(H / (W * 1.4)));
-  const overlap = Math.round(H * 0.06);
+  const n = tall ? Math.min(4, Math.ceil(H / (W * 1.4))) : 1;
+  const overlap = n > 1 ? Math.round(H * 0.06) : 0;
   const step = H / n;
-  const scale = Math.min(1, 1600 / W);
+  const scale = Math.min(1, (shrink ? 1000 : 1600) / W);
   const out = [];
   for (let i = 0; i < n; i++) {
     const y0 = Math.max(0, Math.round(i * step - overlap));
@@ -364,7 +387,7 @@ async function _splitRosterImage(file) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, y0, W, y1 - y0, 0, 0, c.width, c.height);
-    out.push({ base64: c.toDataURL('image/jpeg', 0.92).split(',')[1], mediaType: 'image/jpeg' });
+    out.push({ base64: c.toDataURL('image/jpeg', 0.88).split(',')[1], mediaType: 'image/jpeg' });
   }
   return out;
 }
