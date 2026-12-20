@@ -51,8 +51,13 @@ FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
 - Then rows. Every time is printed twice: a big time with "Z" (UTC) and under it a smaller time with "LT" (local time of that airport). ALWAYS use the "Z" time, NEVER the "LT" time.
   * "14:00 Z PSR / 15:00 LT  CHECKIN" = check-in (do not return it as a flight).
   * "14:45 Z PSR  [FR928]  TRN 16:05 Z" = flight FR928 from PSR dep 14:45 to TRN arr 16:05 (left = departure airport and time, right = arrival airport and time).
-  * "CHECKOUT  PSR 23:10 Z" = check-out (do not return it as a flight). A check-out after midnight still belongs to the card's date.
-- A card without flights shows its code (OFF, HSBY, AD, L, VTO, A/L, ...) with start/end Z times if it has them: read them as in the codes list below (start = first Z time, end = last Z time).
+  * "CHECKOUT  PSR 23:10 Z" = check-out (do not return it as a flight).
+- A duty that ends after midnight shows a SECOND date line inside the same card (e.g. "8 JAN 27, FRI" with check-in and flights, then "9 JAN 27, SAT" with only CHECKOUT). That second date line is only the end of the first duty: all its flights belong to the first date, and do NOT return a day for the second date from that card. A day is returned only from a card where that date is the FIRST date line.
+- A card without flights shows a box with the code between two Z times:
+  * "00:00 Z  [OFF]  21:00 Z" = day off → type "off", no times.
+  * "10:30 Z PSR  [Home Standby / HSBY]  21:30 Z" = type "hsby", hsbyStart "10:30", hsbyEnd "21:30".
+  * Airport duty (AD) the same way, with type "ad" and its two Z times.
+  * Other codes (L, VTO, A/L, SICK, ...) → see the codes list below, no times needed.
 
 FORMAT 2 — Ryanair Connect APP, "Calendar" month grid:
 - Month title like "December 2026", then a Mon..Sun grid. Each day number has a code under it: OFF, L, AD, VTO, H... (= HSBY, the label is cut), or "4 ✈" (= a flight day with 4 sectors).
