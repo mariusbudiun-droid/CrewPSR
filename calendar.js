@@ -1313,6 +1313,15 @@ function calcReport(flights) {
   return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 }
 
+// Check-out = last arrival + 30 min, the same end of duty used for the Duty
+// Period (_calcFtDp in statistics.js). Roster times, like the report.
+function calcCheckout(ds, assign) {
+  const flights = _getFlights(ds, assign);
+  if (!flights.length) return null;
+  const t = (_toMins(flights[flights.length - 1].arr) + 30) % 1440;
+  return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+
 // Smart defaults for a new custom flight leg.
 // PSR crew typically does PSR-X-PSR-Y-PSR pattern: odd-numbered legs depart from PSR,
 // even-numbered legs return to PSR. So:

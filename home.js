@@ -69,6 +69,7 @@ function buildHomeSlides() {
       if (t) {
         reportHtml = `<div class="report-time">Report ${t}</div>`;
       }
+      reportHtml += checkoutHtml(ds, assign);
     } else if (assign === 'CUSTOM') {
       const cfl = APP.customFlights?.[ds] || [];
       const report = cfl.length ? calcReport(cfl) : null;
@@ -76,6 +77,7 @@ function buildHomeSlides() {
       if (report && report !== '--:--') {
         reportHtml = `<div class="report-time">Report ${report}</div>`;
       }
+      reportHtml += checkoutHtml(ds, assign);
       if (detail?.training && typeof trainingLabel === 'function') {
         reportHtml = `<div class="report-time">🎓 ${trainingLabel(detail.training)}</div>` + reportHtml;
       }
@@ -186,7 +188,7 @@ slide.style.cssText = 'min-width:100%; width:100%; flex-shrink:0; overflow-y:aut
         <div class="shift-type">${dayLabel}</div>
         <div class="shift-name">${lbl.main}</div>
         ${lbl.sub ? `<div class="cycle-info">${lbl.sub}</div>` : ''}
-        ${reportHtml}
+        ${reportHtml ? `<div class="report-row">${reportHtml}</div>` : ''}
         ${(() => {
           if (typeof calcDayFtDp !== 'function') return '';
           const { ft, dp } = calcDayFtDp(ds);
@@ -218,6 +220,11 @@ slide.style.cssText = 'min-width:100%; width:100%; flex-shrink:0; overflow-y:aut
     dot.onclick = () => goToHomeDay(i);
     dots.appendChild(dot);
   }
+}
+
+function checkoutHtml(ds, assign) {
+  const t = calcCheckout(ds, assign);
+  return t ? `<div class="report-time">Checkout ${t}</div>` : '';
 }
 
 function goToHomeDay(idx, animate = true) {

@@ -853,6 +853,14 @@ body {
   color: #ffffff;
 }
 
+.today-hero .report-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.today-hero .report-row .report-time { margin-bottom: 0; }
+
 /* ── FLIGHT CARD ── */
 .flight-block {
   background: var(--surface);
