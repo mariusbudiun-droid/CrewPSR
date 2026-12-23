@@ -4,7 +4,7 @@
 // Bump this when releasing a new version. The number is shown in the
 // Info screen footer AND used by sw.js for the cache name (so a bump
 // invalidates the old cache automatically). Keep in sync with sw.js APP_VERSION.
-const APP_VERSION = '1.21.11';
+const APP_VERSION = '1.21.12';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -363,6 +363,29 @@ function closeDayDetail() {
 // ══════════════════════════════════════════════════════════════
 // INIT
 // ══════════════════════════════════════════════════════════════
+// One-time fix, owner's phone only: 23 Dec 2026 was imported before FML
+// existed. The phone is recognised by the SHA-256 of its private calendar
+// token. Runs once, so a later manual change is never overwritten.
+// Safe to remove after January 2027.
+async function _fixFml261223() {
+  const ds = '2026-12-23';
+  const OWNER = 'eefc8085de6991a596121a6c015aaa2a8b7267ed96e33566f39f45be54c0a5c8';
+  if (APP.fmlFix261223 || !['PL', 'SICK'].includes(APP.assignments[ds])) return;
+  try {
+    let owner = !!APP.mariusMode;
+    if (!owner && APP.calFeed?.token) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(APP.calFeed.token));
+      owner = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('') === OWNER;
+    }
+    if (!owner) return;
+    APP.assignments[ds] = 'FML';
+    APP.fmlFix261223 = true;
+    save();
+    renderHome();
+    if (typeof renderCalendar === 'function') renderCalendar();
+  } catch (e) { console.warn('[fml fix]', e); }
+}
+
 function initApp() {
   for (let i = 1; i <= 16; i++) {
     if (!APP.crew[i]) {
@@ -374,13 +397,7 @@ function initApp() {
   if (!APP.assignDetails) APP.assignDetails = {};
   if (!APP.customFlights) APP.customFlights = {};
 
-  // One-time fix, owner's phone only: this day was imported before FML existed.
-  // Runs once, so a later manual change is never overwritten. Safe to remove.
-  if (APP.mariusMode && !APP.fmlFix261223 && ['PL', 'SICK'].includes(APP.assignments['2026-12-23'])) {
-    APP.assignments['2026-12-23'] = 'FML';
-    APP.fmlFix261223 = true;
-    save();
-  }
+  _fixFml261223();
 
   applyTheme();
   renderHome();
