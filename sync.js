@@ -235,7 +235,7 @@ async function syncGetColleaguesOnDate(ds) {
 
   for (const a of assignments) {
     if (!a.assignment || a.assignment === 'OFF') continue;
-    if (['AL', 'VTO', 'SICK', 'UL', 'PL', 'HSBY', 'AD'].includes(a.assignment)) continue;
+    if (['AL', 'VTO', 'SICK', 'UL', 'PL', 'FML', 'HSBY', 'AD'].includes(a.assignment)) continue;
 
     const profile = profiles.find(p => p.id === a.profile_id);
     if (!profile) continue;

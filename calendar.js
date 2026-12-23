@@ -368,7 +368,7 @@ function _cellClass(assign, type, ds, detail) {
     return 'off'; // unset → neutral
   }
   if (assign === 'CUSTOM') return _customClass(ds);
-  if (['AL','VTO','UL','PL','SWAP'].includes(assign)) return 'off';
+  if (['AL','VTO','UL','PL','FML','SWAP'].includes(assign)) return 'off';
   return type;
 }
 
@@ -429,7 +429,7 @@ function _cellSub(ds, assign, type, sched) {
     }
     return assign === 'HSBY' ? 'HSBY' : 'AD';
   }
-  return { AL:'AL', VTO:'VTO', SICK:'SICK', UL:'UL', PL:'PL', SWAP:'Swap' }[assign] || assign;
+  return { AL:'AL', VTO:'VTO', SICK:'SICK', UL:'UL', PL:'PL', FML:'FML', SWAP:'Swap' }[assign] || assign;
 }
 
 // ── Hours ──────────────────────────────────────────────────────
@@ -734,6 +734,8 @@ function _renderDayDetail() {
     dutyHtml=`<div class="dd-card dd-leave"><div class="dd-duty-name">Unpaid Leave</div></div>`;
   } else if (assign==='PL') {
     dutyHtml=`<div class="dd-card dd-leave"><div class="dd-duty-name">Parental Leave</div></div>`;
+  } else if (assign==='FML') {
+    dutyHtml=`<div class="dd-card dd-leave"><div class="dd-duty-name">Family Leave (FML)</div></div>`;
   } else if (assign==='SWAP') {
     dutyHtml=`<div class="dd-card dd-leave"><div class="dd-duty-name">🔄 OFF (Swap)</div>
       <div style="font-size:12px;color:var(--text3);margin-top:4px">Shift given to a colleague</div></div>`;
@@ -1048,7 +1050,7 @@ function getSameShiftCrew(ds) {
 function getAssignDisplay(assign) {
   return {A1E:'Aereo 1 Early',A1L:'Aereo 1 Late',A2E:'Aereo 2 Early',A2L:'Aereo 2 Late',
     CUSTOM:'Custom Flights',HSBY:'Home Standby',AD:'Airport Duty',AL:'Annual Leave',
-    VTO:'VTO',SICK:'Sick Leave',UL:'Unpaid Leave',PL:'Parental Leave'}[assign]||assign||'—';
+    VTO:'VTO',SICK:'Sick Leave',UL:'Unpaid Leave',PL:'Parental Leave',FML:'Family Leave (FML)'}[assign]||assign||'—';
 }
 
 function buildDutyTimeInputs(ds) {
@@ -1150,6 +1152,7 @@ function buildLeaveOptions(ds) {
     {id:'SICK',label:'Sick Leave (SICK)',icon:'🏥',color:'#e11d48',cls:'selected-sick'},
     {id:'UL',label:'Unpaid Leave (UL)',icon:'💸',color:'var(--off)',cls:'selected-ul'},
     {id:'PL',label:'Parental Leave (PL)',icon:'👨‍👩‍👧‍👦',color:'var(--off)',cls:'selected-pl'},
+    {id:'FML',label:'Family Leave (FML)',icon:'🏠',color:'var(--off)',cls:'selected-pl'},
     {id:'SWAP',label:'OFF (Swap)',icon:'🔄',color:'var(--off)',cls:'selected-swap'}
   ].map(opt=>{
     const sel=assign===opt.id;
@@ -1185,7 +1188,7 @@ function setAssign(ds, val) {
   }
 
   // Keep modal open — user can tap multiple options, then tap Done to apply
-  const isLeaveType = ['AL','VTO','SICK','UL','PL','SWAP'].includes(val);
+  const isLeaveType = ['AL','VTO','SICK','UL','PL','FML','SWAP'].includes(val);
 
   if (isLeaveType) {
     document.getElementById('settingModalTitle').textContent = 'Set leave';
