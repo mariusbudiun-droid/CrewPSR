@@ -4,7 +4,7 @@
 // Bump this when releasing a new version. The number is shown in the
 // Info screen footer AND used by sw.js for the cache name (so a bump
 // invalidates the old cache automatically). Keep in sync with sw.js APP_VERSION.
-const APP_VERSION = '1.21.10';
+const APP_VERSION = '1.21.11';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -373,6 +373,14 @@ function initApp() {
   if (!APP.assignments) APP.assignments = {};
   if (!APP.assignDetails) APP.assignDetails = {};
   if (!APP.customFlights) APP.customFlights = {};
+
+  // One-time fix, owner's phone only: this day was imported before FML existed.
+  // Runs once, so a later manual change is never overwritten. Safe to remove.
+  if (APP.mariusMode && !APP.fmlFix261223 && ['PL', 'SICK'].includes(APP.assignments['2026-12-23'])) {
+    APP.assignments['2026-12-23'] = 'FML';
+    APP.fmlFix261223 = true;
+    save();
+  }
 
   applyTheme();
   renderHome();
