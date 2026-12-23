@@ -615,6 +615,8 @@ function _buildSharedSlides(assignments, rosterNum, crewCode) {
         dutyLabel = 'Annual Leave'; dutyColor = 'var(--off)';
       } else if (a === 'SICK') {
         dutyLabel = 'Sick Leave'; dutyColor = 'var(--red)';
+      } else if (['VTO', 'UL', 'PL', 'FML', 'SWAP'].includes(a)) {
+        dutyLabel = a === 'SWAP' ? 'OFF (Swap)' : getAssignDisplay(a); dutyColor = 'var(--off)';
       } else {
         // Flight day
         dutyLabel = a.endsWith('L') ? '✈ Late' : '✈ Early';

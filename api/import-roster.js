@@ -58,7 +58,7 @@ FORMAT 1 — Ryanair Connect APP, "Roster" list (dark cards, one card per day):
   * "00:00 Z  [OFF]  21:00 Z" = day off → type "off", no times.
   * "10:30 Z PSR  [Home Standby / HSBY]  21:30 Z" = type "hsby", hsbyStart "10:30", hsbyEnd "21:30".
   * Airport duty (AD) the same way, with type "ad" and its two Z times.
-  * Leave: grey card header "LEAVE", and the box shows the leave code, sometimes with a suffix: "A/L A" or "A/L" → type "al"; "PR/L(IT)" or "PR/L" → type "pl"; "UL" or "U/L" → type "ul". Ignore the 00:00 Z / 23:59 Z times. Any other leave code → type "other" with assignment set to the code. Only if a day shows just "L" with no other detail → type "other", assignment "L".
+  * Leave: grey card header "LEAVE", and the box shows the leave code, sometimes with a suffix: "A/L A" or "A/L" → type "al"; "PR/L(IT)" or "PR/L" → type "pl"; "UL" or "U/L" → type "ul"; "FML" → type "fml" (family leave, a different leave from PR/L: NEVER return it as "pl"). Ignore the 00:00 Z / 23:59 Z times. Any other leave code → type "other" with assignment set to the code. Only if a day shows just "L" with no other detail → type "other", assignment "L".
   * "Dead Head / FR985" box with airports and Z times = a deadhead flight: return it in flights with flightNum "DH FR985".
   * "Training / <code>" box (purple) between two Z times = ground training. The code under "Training" varies (3R/T = fire training, CRMS, and others): copy it exactly as printed. Put it in "training": { "code": e.g. "3R/T" or "CRMS", "place": airport shown on the left (e.g. "STN"), "start": first Z time, "end": second Z time }. If the same day also has flights (e.g. deadhead home), type stays "flight" with those flights AND the training. If it has no flights, type "training".
   * "NTSP" box (striped) = rest marker: ignore it.
@@ -77,17 +77,18 @@ HOW TO READ THE WEB TABLE (FORMAT 3):
 - A date row can have several lines (CHECK-IN, flights, CHECK-OUT). All lines until the next date belong to that date.
 - A CHECK-OUT time at the top of a date (e.g. "9 Jan 27  CHECK-OUT 00:15 Z" followed by "HSBY") is the end of the previous night's duty. Ignore that CHECK-OUT for this date and read the rest of the row (here: HSBY with its own times).
 - "DH FR985" is a deadhead (positioning) flight: return it as a normal flight with flightNum "DH FR985".
-- Codes (all formats): HSBY = Home Standby, AD = Airport Duty, OFF = day off, A/L = annual leave (al), PR/L = parental leave (pl), VTO, SICK, UL. Any other code with no flights (L, B/HOL, NTSP, ...) → type "other" with assignment set to the code exactly as printed (e.g. "L").
+- Codes (all formats): HSBY = Home Standby, AD = Airport Duty, OFF = day off, A/L = annual leave (al), PR/L = parental leave (pl), FML = family leave (fml, NOT pl), VTO, SICK, UL. Any other code with no flights (L, B/HOL, NTSP, ...) → type "other" with assignment set to the code exactly as printed (e.g. "L").
 
 IMPORTANT: Return the UTC (Zulu, "Z") times EXACTLY as shown — do NOT convert, and never use the "LT" times. The app will handle timezone conversion.
 
 For each day return:
 - date: "YYYY-MM-DD"
 - dow: weekday as printed, "Mon".."Sun"
-- type: one of "flight", "hsby", "ad", "training", "off", "al", "vto", "sick", "ul", "pl", "other"
-- assignment: one of "A1E", "A1L", "A2E", "A2L", "HSBY", "AD", "OFF", "AL", "VTO", "SICK", "UL", "PL", "CUSTOM"
+- type: one of "flight", "hsby", "ad", "training", "off", "al", "vto", "sick", "ul", "pl", "fml", "other"
+- assignment: one of "A1E", "A1L", "A2E", "A2L", "HSBY", "AD", "OFF", "AL", "VTO", "SICK", "UL", "PL", "FML", "CUSTOM"
   (A1E = Aereo 1 Early, A1L = Aereo 1 Late, A2E = Aereo 2 Early, A2L = Aereo 2 Late)
   If you cannot determine A1/A2 or Early/Late, use "CUSTOM"
+- code: only for days without flights, the code exactly as printed in the box (e.g. "FML", "PR/L(IT)", "A/L A", "OFF")
 - flights: array of flight objects (only if type is "flight"):
   { from: "PSR", to: "STN", dep: "06:25", arr: "08:05", flightNum: "FR1234" }
 - hsbyStart: "HH:MM" in UTC (only if HSBY or AD, if visible)

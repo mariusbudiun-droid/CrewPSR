@@ -621,7 +621,11 @@ function convertVisionDays(days) {
       continue;
     }
 
-    if (d.type === 'off' || d.assignment === 'OFF') {
+    // The printed code wins: the AI tends to file FML under parental leave
+    if (d.type === 'fml' || d.assignment === 'FML' || /^FML\b/i.test(String(d.code || '').trim())) {
+      result[ds] = { duty: 'FML' };
+
+    } else if (d.type === 'off' || d.assignment === 'OFF') {
       result[ds] = { duty: 'OFF' };
 
     } else if (d.type === 'hsby' || d.assignment === 'HSBY') {
@@ -827,6 +831,10 @@ function showImportPreview(parsed) {
       dutyHtml = `<span style="color:var(--off);font-weight:700">📄 Parental Leave</span>`;
       bg = 'var(--off-lt)';
       borderColor = 'var(--off)';
+    } else if (entry.duty === 'FML') {
+      dutyHtml = `<span style="color:var(--off);font-weight:700">🏠 Family Leave (FML)</span>`;
+      bg = 'var(--off-lt)';
+      borderColor = 'var(--off)';
     }
 
     html += `
@@ -939,7 +947,7 @@ function confirmRosterImport() {
       delete APP.customFlights[ds];
       delete APP.assignDetails[ds];
 
-    } else if (['VTO','SICK','UL','PL'].includes(entry.duty)) {
+    } else if (['VTO','SICK','UL','PL','FML'].includes(entry.duty)) {
       APP.assignments[ds] = entry.duty;
       delete APP.customFlights[ds];
       delete APP.assignDetails[ds];

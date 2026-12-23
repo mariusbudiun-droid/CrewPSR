@@ -17,7 +17,7 @@ const CALFEED_DAYS_AHEAD = 62;
 // Leave shown as all-day events. Plain OFF days are never exported.
 const CALFEED_LEAVES = {
   AL: '🌴 Annual Leave', VTO: '✋ VTO', SICK: '🤒 Sick', UL: '📄 Unpaid Leave',
-  PL: '📄 Parental Leave', SWAP: '🔄 OFF (Swap)',
+  PL: '📄 Parental Leave', FML: '🏠 Family Leave (FML)', SWAP: '🔄 OFF (Swap)',
 };
 
 function _calToken() {
@@ -244,7 +244,7 @@ function renderCalFeedSettings() {
   el.innerHTML = `
     <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
       Your roster in the iPhone Calendar and on the Apple Watch face, always up to date:
-      flight days step by step (Report until report time, then each departure until 10 min after, then each landing, so the Watch shows one thing at a time), HSBY, Airport Duty and leave (AL, VTO, Sick, UL, PL, Swap).
+      flight days step by step (Report until report time, then each departure until 10 min after, then each landing, so the Watch shows one thing at a time), HSBY, Airport Duty and leave (AL, VTO, Sick, UL, PL, FML, Swap).
       Italian time. When the roster or a landing time changes, the calendar updates by itself (the iPhone fetches it every 15 min–1 h).
     </div>
     ${on ? `

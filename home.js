@@ -49,6 +49,7 @@ function buildHomeSlides() {
       SICK: { main: 'Sick Leave',     sub: '' },
       UL:   { main: 'Unpaid Leave',   sub: '' },
       PL:   { main: 'Parental Leave', sub: '' },
+      FML:  { main: 'Family Leave',   sub: 'FML' },
       SWAP: { main: 'OFF (Swap)',     sub: 'Shift given to a colleague' },
     };
     const isLeave = assign && LEAVE_LABELS[assign];
