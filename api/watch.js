@@ -6,7 +6,7 @@
 // calendar-feed.js). Returns only what matters right now, one step at a time:
 // report → dep → landing (EST/ACT) → next dep … → checkout → next duty.
 // Made for Complica's rectangular layout: `title` is the small top line,
-// `value` the big one (about 8 characters fit), `next` the small bottom line.
+// `value` the big one (about 8 characters fit), `next` the bottom line (about 16).
 // Read only. No env vars, no npm dependencies.
 
 const SUPA_URL = 'https://wudxxjidvajrfutgvnoa.supabase.co';
@@ -117,19 +117,20 @@ export function buildWatch(events, updatedAt, now = new Date()) {
   const look = { ...LOOK[s.tag === 'ACT' ? 'ACT' : s.kind], ...base };
   const phase = { CHECKOUT: 'OUT', REPORT: 'REP', TRAINING: 'TRG' }[s.kind] || s.kind;
 
-  // The duty in a few words: "AD C/I 05:40", "Report 05:00 CRL-STN"
+  // The duty in a few words: "AD C/I 05:40", "CRL-STN 05:00"
   const duty = x => ({
-    REPORT: `Report ${x.time} ${x.title}`,
-    DEP: `Dep ${x.time} ${x.title}`,
+    REPORT: `${x.title.length > 7 ? 'Report' : x.title} ${x.time}`,
+    DEP: `Dep ${x.time}`,
     AD: `AD C/I ${x.time}`,
+    TRAINING: `Training ${x.time}`,
   }[x.kind] || `${x.title} ${x.time}`);
 
   // Free day: what today is, big, and the next duty in the bottom line
   if (day && (leaves[today] || !steps.some(x => x.ds === today))) {
-    const name = { AD: 'AD C/I', TRAINING: 'Training', REPORT: 'Report', DEP: 'Dep' }[s.kind] || s.title;
+    const name = { TRAINING: 'TRG', REPORT: 'Rep', DEP: 'Dep' }[s.kind] || s.title;
     return {
       title: 'Today', value: (leaves[today] || 'OFF').replace(' (Swap)', ''),
-      next: `Next ${dmy(s.ds).slice(0, 5)} ${name} ${s.time}`,
+      next: `${dmy(s.ds).slice(0, 5)} ${name} ${s.time}`,
       phase, time: day, ...look, icon: LOOK.HSBY.icon,
     };
   }
@@ -138,7 +139,7 @@ export function buildWatch(events, updatedAt, now = new Date()) {
 
   const then = !after ? ''
     : after.starts && after.ds !== s.ds ? `Next ${dmy(after.ds).slice(0, 5)} ${after.time}`
-    : { DEP: `Dep ${after.time}`, ARR: `Landing ${after.time}`, CHECKOUT: `Checkout ${after.time}`, REPORT: `Report ${after.time}` }[after.kind] || duty(after);
+    : { DEP: `Dep ${after.time}`, ARR: `Landing ${after.time}`, CHECKOUT: `Out ${after.time}`, REPORT: `Report ${after.time}` }[after.kind] || duty(after);
 
   let title = s.title, value = s.time, next = then;
   if (s.kind === 'REPORT') title = `${s.title} · Report`;
