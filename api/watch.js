@@ -4,7 +4,9 @@
 //
 // Same data and same secret token as api/calendar.js (uploaded by
 // calendar-feed.js). Returns only what matters right now, one step at a time:
-// REPORT → DEP → ARR (EST/ACT) → next DEP … → CHECKOUT → next duty.
+// report → dep → landing (EST/ACT) → next dep … → checkout → next duty.
+// Made for Complica's rectangular layout: `title` is the small top line,
+// `value` the big one (about 8 characters fit), `next` the small bottom line.
 // Read only. No env vars, no npm dependencies.
 
 const SUPA_URL = 'https://wudxxjidvajrfutgvnoa.supabase.co';
@@ -31,7 +33,8 @@ const rome = (d, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/R
 const romeHm = d => rome(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const romeDs = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const firstTime = s => (String(s || '').match(/\d{1,2}:\d{2}/) || [''])[0];
-const arrow = route => route.replace('-', ' → ');
+
+const dmy = ds => `${ds.slice(8)}/${ds.slice(5, 7)}/${ds.slice(2, 4)}`; // 30/12/26
 
 // '' today, 'Sat' within a week, '2 Jan' later
 function dayLabel(ds, today) {
@@ -63,9 +66,10 @@ export function buildSteps(events) {
       steps.push({
         ds, kind, starts: true,
         until: e.allDay ? new Date(`${ds}T23:00:00Z`) : new Date(e.end),
-        title: kind === 'AD' ? 'Airport Duty' : kind === 'TRAINING' ? `Training${code ? ' ' + code : ''}` : 'HSBY',
+        title: kind === 'TRAINING' ? `Training${code ? ' ' + code : ''}` : kind,
         time: start || (/Late/.test(e.title) ? 'Late' : 'Early'),
-        span: start && e.end ? `${start}–${romeHm(new Date(e.end))}` : '',
+        from: e.allDay ? null : new Date(e.start),
+        end: e.allDay ? '' : romeHm(new Date(e.end)),
       });
     } else if (e.allDay) {
       leaves[ds] = rest === 'SWAP' ? 'OFF (Swap)' : rest;
@@ -75,7 +79,7 @@ export function buildSteps(events) {
   for (const [ds, day] of Object.entries(days)) {
     const flights = day.flights.filter(f => f && f.dep && f.arr);
     if (!flights.length) continue;
-    const route = f => arrow(f.dep.title.split(' ')[0]);
+    const route = f => f.dep.title.split(' ')[0];
     if (day.report) {
       steps.push({ ds, kind: 'REPORT', starts: true, until: new Date(day.report.end), title: route(flights[0]), time: firstTime(day.report.title) });
     }
@@ -87,7 +91,8 @@ export function buildSteps(events) {
       const arrAt = new Date(f.arr.end);
       const act = /Landing ACT/.test(f.arr.note || '');
       steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: depAt, title: route(f), time: firstTime(f.dep.title) });
-      steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST' });
+      steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST',
+        est: (String(f.arr.note || '').match(/\(EST (\d{1,2}:\d{2})\)/) || [])[1] || '' });
       prevArr = arrAt;
     });
     const out = new Date(+prevArr + CHECKOUT_AFTER);
@@ -104,26 +109,44 @@ export function buildWatch(events, updatedAt, now = new Date()) {
   const base = { updatedAt: updatedAt || null };
   if (i < 0) return { title: leaves[today] || 'OFF', value: 'No duty', next: '', phase: 'OFF', time: '', ...LOOK.NONE, ...base };
 
-  const line = s => {
-    const day = s.starts ? dayLabel(s.ds, today) : '';
-    const name = s.kind === 'TRAINING' ? 'TRG' : s.kind;
-    if (s.span && !day) return s.span;
-    return [name, day, s.time, s.tag].filter(Boolean).join(' ');
-  };
   const s = steps[i];
+  const after = steps[i + 1];
   const day = s.starts ? dayLabel(s.ds, today) : '';
-  // Nothing else today: say what today is (OFF, FML…), unless a duty just ended
-  const free = day && (leaves[today] || !steps.some(x => x.ds === today));
-  const named = ['HSBY', 'AD', 'TRAINING'].includes(s.kind); // the title already says it
-  return {
-    title: free ? leaves[today] || 'OFF' : s.title,
-    value: day && named && !free ? `${day} ${s.time}` : line(s),
-    next: steps[i + 1] ? line(steps[i + 1]) : '',
-    phase: { CHECKOUT: 'OUT', REPORT: 'REP', TRAINING: 'TRG' }[s.kind] || s.kind,
-    time: day || s.time,
-    ...LOOK[s.tag === 'ACT' ? 'ACT' : s.kind],
-    ...base,
-  };
+  const look = { ...LOOK[s.tag === 'ACT' ? 'ACT' : s.kind], ...base };
+  const phase = { CHECKOUT: 'OUT', REPORT: 'REP', TRAINING: 'TRG' }[s.kind] || s.kind;
+
+  // The duty in a few words: "AD C/I 05:40", "Report 05:00 PSR-CRL"
+  const duty = x => ({
+    REPORT: `Report ${x.time} ${x.title}`,
+    DEP: `Dep ${x.time} ${x.title}`,
+    AD: `AD C/I ${x.time}`,
+  }[x.kind] || `${x.title} ${x.time}`);
+
+  // Not on duty any more today: what today is, then date and start of the next duty
+  if (day) {
+    const todayIs = leaves[today] || (steps.some(x => x.ds === today) ? '' : 'OFF');
+    return { title: todayIs ? `${todayIs} · Next duty` : 'Next duty', value: dmy(s.ds), next: duty(s), phase, time: day, ...look };
+  }
+
+  const then = !after ? ''
+    : after.starts && after.ds !== s.ds ? `Next ${dmy(after.ds).slice(0, 5)} ${after.time}`
+    : { DEP: `Dep ${after.time}`, ARR: `Landing ${after.time}`, CHECKOUT: `Checkout ${after.time}`, REPORT: `Report ${after.time}` }[after.kind] || duty(after);
+
+  let title = s.title, value = s.time, next = then;
+  if (s.kind === 'REPORT') title = `${s.title} · Report`;
+  else if (s.kind === 'DEP') title = `${s.title} · Dep`;
+  else if (s.kind === 'ARR') {
+    title = `Landing ${s.title.split('-')[1]}`;
+    next = s.tag === 'ACT' && s.est && s.est !== s.time ? `ACT · EST ${s.est}` : [s.tag, then].filter(Boolean).join(' · ');
+  } else if (s.kind === 'CHECKOUT') title = 'Checkout';
+  else if (s.from && now < s.from) { // HSBY, AD, training still to start
+    title = `${s.title} · ${s.kind === 'AD' ? 'C/I' : 'Start'}`;
+    next = `End ${s.end}`;
+  } else if (s.from) {
+    title = `${s.title} · End`;
+    value = s.end;
+  }
+  return { title, value, next, phase, time: value, ...look };
 }
 
 export default async function handler(req, res) {
