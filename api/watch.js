@@ -134,8 +134,13 @@ export function buildWatch(events, updatedAt, now = new Date()) {
       phase, time: day, ...look, icon: LOOK.HSBY.icon,
     };
   }
-  // Duty just finished today: date and start of the next one
-  if (day) return { title: 'Next duty', value: dmy(s.ds), next: duty(s), phase, time: day, ...look };
+  // Duty just finished today: what the next one is, big, then date and start
+  if (day) {
+    const flying = s.kind === 'REPORT' || s.kind === 'DEP';
+    const what = flying ? (s.title.length > 7 ? 'Flights' : s.title) : s.kind === 'TRAINING' ? 'TRG' : s.title;
+    const start = { REPORT: 'Rep ', DEP: 'Dep ', AD: 'C/I ' }[s.kind] || '';
+    return { title: 'Next duty', value: what, next: `${dmy(s.ds).slice(0, 5)} ${start}${s.time}`, phase, time: day, ...look };
+  }
 
   const then = !after ? ''
     : after.starts && after.ds !== s.ds ? `Next ${dmy(after.ds).slice(0, 5)} ${after.time}`
