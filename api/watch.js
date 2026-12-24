@@ -124,11 +124,17 @@ export function buildWatch(events, updatedAt, now = new Date()) {
     AD: `AD C/I ${x.time}`,
   }[x.kind] || `${x.title} ${x.time}`);
 
-  // Not on duty any more today: what today is, then date and start of the next duty
-  if (day) {
-    const todayIs = leaves[today] || (steps.some(x => x.ds === today) ? '' : 'OFF');
-    return { title: todayIs ? `${todayIs} · Next duty` : 'Next duty', value: dmy(s.ds), next: duty(s), phase, time: day, ...look };
+  // Free day: what today is, big, and the next duty in the bottom line
+  if (day && (leaves[today] || !steps.some(x => x.ds === today))) {
+    const name = { AD: 'AD C/I', TRAINING: 'Training', REPORT: 'Report', DEP: 'Dep' }[s.kind] || s.title;
+    return {
+      title: 'Today', value: (leaves[today] || 'OFF').replace(' (Swap)', ''),
+      next: `Next ${dmy(s.ds).slice(0, 5)} ${name} ${s.time}`,
+      phase, time: day, ...look, icon: LOOK.HSBY.icon,
+    };
   }
+  // Duty just finished today: date and start of the next one
+  if (day) return { title: 'Next duty', value: dmy(s.ds), next: duty(s), phase, time: day, ...look };
 
   const then = !after ? ''
     : after.starts && after.ds !== s.ds ? `Next ${dmy(after.ds).slice(0, 5)} ${after.time}`
