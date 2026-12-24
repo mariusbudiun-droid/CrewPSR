@@ -218,8 +218,11 @@ async function calFeedDisable() {
   renderCalFeedSettings();
 }
 
+// kind 'watch' = JSON for Apple Watch complication apps (api/watch.js)
 async function calFeedCopy(kind) {
-  const url = calFeedUrl('https', kind);
+  const url = kind === 'watch'
+    ? calFeedUrl('https').replace('/api/calendar?', '/api/watch?')
+    : calFeedUrl('https', kind);
   try { await navigator.clipboard.writeText(url); alert('Link copied.'); }
   catch (e) { prompt('Copy this link:', url); }
 }
@@ -260,6 +263,10 @@ function renderCalFeedSettings() {
         <button class="btn secondary" onclick="calFeedCopy('')">📋 Copy link (widget)</button>
         <div style="font-size:11px;color:var(--text3);line-height:1.5;margin:-2px 0 14px">
           Marius mode only. Early + Late together, for the Scriptable widget. Keep it private.
+        </div>
+        <button class="btn secondary" onclick="calFeedCopy('watch')">⌚️ Copy link (Apple Watch)</button>
+        <div style="font-size:11px;color:var(--text3);line-height:1.5;margin:-2px 0 14px">
+          Marius mode only. JSON link for the Complica app. Keep it private.
         </div>
       ` : ''}
       <button class="btn secondary" onclick="calFeedDisable()">Turn off</button>
