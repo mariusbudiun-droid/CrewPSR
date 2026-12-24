@@ -80,8 +80,10 @@ export function buildSteps(events) {
     const flights = day.flights.filter(f => f && f.dep && f.arr);
     if (!flights.length) continue;
     const route = f => f.dep.title.split(' ')[0];
+    // Before report: where the day goes, "CRL-STN" for PSR-CRL-PSR-STN-PSR
+    const places = flights.map(f => route(f).split('-')[1]).filter(to => to !== 'PSR').join('-');
     if (day.report) {
-      steps.push({ ds, kind: 'REPORT', starts: true, until: new Date(day.report.end), title: route(flights[0]), time: firstTime(day.report.title) });
+      steps.push({ ds, kind: 'REPORT', starts: true, until: new Date(day.report.end), title: places || route(flights[0]), time: firstTime(day.report.title) });
     }
     let prevArr = null;
     flights.forEach((f, i) => {
@@ -115,7 +117,7 @@ export function buildWatch(events, updatedAt, now = new Date()) {
   const look = { ...LOOK[s.tag === 'ACT' ? 'ACT' : s.kind], ...base };
   const phase = { CHECKOUT: 'OUT', REPORT: 'REP', TRAINING: 'TRG' }[s.kind] || s.kind;
 
-  // The duty in a few words: "AD C/I 05:40", "Report 05:00 PSR-CRL"
+  // The duty in a few words: "AD C/I 05:40", "Report 05:00 CRL-STN"
   const duty = x => ({
     REPORT: `Report ${x.time} ${x.title}`,
     DEP: `Dep ${x.time} ${x.title}`,
