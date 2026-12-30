@@ -846,7 +846,7 @@ function _renderDayDetail() {
         <div class="dd-cycle-badge ${badgeClass}">${lbl.main||'Day off'}</div>
         ${lbl.sub?`<div class="dd-cycle-sub">${lbl.sub}</div>`:''}
       </div>
-      ${dutyHtml}${crewHtml}${syncColleaguesPlaceholder}
+      ${dutyHtml}${annSectionHtml(ds)}${crewHtml}${syncColleaguesPlaceholder}
     </div>
     ${actionsHtml}`;
 

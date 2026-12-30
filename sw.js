@@ -17,7 +17,7 @@
 //   - Online users get the new version on next page load after we publish.
 //   - No manual "Check for updates" tap needed (kept for backward compatibility).
 
-const APP_VERSION = '1.25.4';
+const APP_VERSION = '1.26.0';
 const CACHE = `crewpsr-v${APP_VERSION}`;
 
 const ASSETS = [
@@ -48,6 +48,7 @@ const ASSETS = [
   '/push.js',
   '/calendar-feed.js',
   '/marius-sync.js',
+  '/annunci.js',
   '/desktop.css',
   '/desktop.js',
   '/icon-192.png',

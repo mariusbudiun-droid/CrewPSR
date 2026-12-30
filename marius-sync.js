@@ -161,7 +161,12 @@ function _msTakeSession(s) {
   _msSaveState();
 }
 
-async function _msRefresh() {
+// Shared: the sync and the announcements download may both need it at once.
+let _msRefreshing = null;
+function _msRefresh() {
+  return _msRefreshing = _msRefreshing || _msRenew().finally(() => { _msRefreshing = null; });
+}
+async function _msRenew() {
   try {
     _msTakeSession(await _msAuth('token?grant_type=refresh_token', { refresh_token: _ms.refresh }));
   } catch (e) {
@@ -203,6 +208,7 @@ function msSync() {
   };
   _msRunning = run().finally(() => {
     _msRunning = null;
+    if (_msStatus === 'ok') annSync();
     if (_msAgain) { _msAgain = false; if (_msStatus === 'ok') msSync(); }
   });
   return _msRunning;
@@ -450,6 +456,7 @@ async function msLogout(wipe) {
   localStorage.removeItem(MSYNC_BEFORE_KEY);
   if (wipe) {
     localStorage.removeItem('crewpsr_v1');
+    await annWipe();
     location.reload();
     return;
   }

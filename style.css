@@ -1495,6 +1495,31 @@ body.marius-mode .topbar-logo span {
 .marius-tile-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .marius-tile-sub { font-size: 12px; color: var(--text3); margin-top: 2px; line-height: 1.4; }
 
+/* Announcements in the day detail (Marius mode) */
+.ann-card { border-left: 3px solid var(--yellow); }
+.ann-title { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 8px; }
+.ann-row {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 52px; padding: 8px 14px 8px 8px; margin-top: 8px;
+  border: 1.5px solid var(--border); border-radius: 12px;
+  background: transparent; color: var(--text);
+  font-family: 'Outfit', sans-serif; text-align: left; cursor: pointer;
+}
+.ann-row.on { border-color: var(--blue); background: var(--blue-lt); }
+.ann-row:disabled { opacity: 0.45; cursor: default; }
+.ann-ico {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--blue-lt); color: var(--blue);
+}
+.ann-row.on .ann-ico { background: var(--blue); color: #fff; }
+.ann-name { flex: 1; font-size: 15px; font-weight: 700; }
+.ann-side { font-size: 12px; font-weight: 600; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+.ann-row.on .ann-side { color: var(--blue); }
+.ann-bar { position: absolute; left: 0; bottom: 0; width: 0; height: 3px; background: var(--blue); }
+.ann-note { margin-top: 10px; font-size: 12px; line-height: 1.4; color: var(--text3); }
+
 .marius-stat {
   flex: 1;
   background: var(--surface);
