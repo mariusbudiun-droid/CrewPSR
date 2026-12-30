@@ -211,6 +211,15 @@ function _salCurrentPayMonth() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 }
 
+const SAL_MONTHS = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno',
+  'Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const _salMonthName = ym => `${SAL_MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
+
+// Edits not saved yet, per month, so moving between months doesn't lose them.
+// Dropped when the page closes.
+let _salDrafts = {};
+let _salLoaded = '';   // the form as it was filled, to tell if it was edited
+
 // Rendered as a dedicated full-screen page (NOT the swipe-dismiss modal), so a
 // long data-entry form can't be closed by accident. Closes only via the back
 // button, which returns to the Marius panel.
@@ -220,7 +229,7 @@ function openSalary(payMonth) {
 
   // Prefill from roster, but if we have a saved record for this month, use it.
   const saved = (APP.salaryHistory || {})[pm];
-  const pf = saved ? saved.input : _salPrefill(pm);
+  const pf = _salDrafts[pm] || (saved ? saved.input : _salPrefill(pm));
   const prev = _salPrevMonth(pm);
 
   const field = (id, label, val, step='1', hint='') => `
@@ -257,14 +266,19 @@ function openSalary(payMonth) {
 
     <div style="padding:16px;padding-bottom:max(32px,env(safe-area-inset-bottom))">
       <div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:10px">
-        Busta di <strong>${pm}</strong> = fisso di ${pm} + variabili di
-        <strong>${prev.ym}</strong>. Campi precompilati dal roster, modificabili.
+        Busta di <strong>${_salMonthName(pm)}</strong> = fisso del mese + variabili di
+        <strong>${_salMonthName(prev.ym)}</strong>. Campi precompilati dal roster, modificabili.
       </div>
 
       <label style="display:block;font-size:11px;font-weight:700;letter-spacing:0.5px;
                     text-transform:uppercase;color:var(--text3);margin:4px 0 4px">Mese busta</label>
-      <input id="salPayMonth" type="month" value="${pm}" onchange="salChangeMonth()"
-             style="width:100%;box-sizing:border-box;margin:0 0 4px">
+      <input id="salPayMonth" type="hidden" value="${pm}">
+      <div style="display:flex;gap:8px">
+        <button onclick="salStepMonth(-1)" aria-label="Mese precedente" style="${_SAL_BTN};width:52px;font-size:22px">‹</button>
+        <button id="salMonthBtn" onclick="salToggleMonths()" aria-expanded="false" style="${_SAL_BTN};flex:1;font-size:16px">${_salMonthName(pm)}${saved ? ' <span style="color:var(--green);font-size:12px">✓ salvato</span>' : ''}</button>
+        <button onclick="salStepMonth(1)" aria-label="Mese successivo" style="${_SAL_BTN};width:52px;font-size:22px">›</button>
+      </div>
+      <div id="salMonths" style="display:none;margin-top:8px"></div>
 
       ${field('salSbh','Ore block (SBH) M-1', pf.sbh, '0.01')}
       ${field('salFlyDays','Giorni volo', pf.flyDays)}
@@ -294,6 +308,8 @@ function openSalary(payMonth) {
     </div>
   `;
 
+  _salLoaded = _salDrafts[pm] ? '' : JSON.stringify(_salReadForm());
+
   // Auto-calc on open so the result is there immediately.
   salCalc();
 }
@@ -301,6 +317,7 @@ function openSalary(payMonth) {
 function closeSalary() {
   const scr = document.getElementById('salaryScreen');
   if (scr) scr.remove();
+  _salDrafts = {};
   openMariusPanel();
 }
 
@@ -323,13 +340,48 @@ function _salReadForm() {
   };
 }
 
-function salChangeMonth() {
-  const pm = document.getElementById('salPayMonth')?.value;
-  if (pm) openSalary(pm);
+const _SAL_BTN = 'height:46px;padding:0;border-radius:12px;border:1.5px solid var(--border);' +
+  "background:var(--surface);font-family:'Outfit',sans-serif;font-weight:700;color:var(--text);cursor:pointer";
+
+function salGoMonth(pm) {
+  const input = _salReadForm();
+  if (JSON.stringify(input) !== _salLoaded) _salDrafts[input.payMonth] = input;
+  openSalary(pm);
+}
+
+function salStepMonth(n) {
+  const [y, m] = document.getElementById('salPayMonth').value.split('-').map(Number);
+  const t = y * 12 + m - 1 + n;
+  salGoMonth(`${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`);
+}
+
+// Tap on the month name: the 12 months of the year, for longer jumps.
+function salToggleMonths() {
+  const box = document.getElementById('salMonths');
+  const open = box.style.display === 'none';
+  box.style.display = open ? 'block' : 'none';
+  document.getElementById('salMonthBtn').setAttribute('aria-expanded', open);
+  if (open) salMonthsYear(+document.getElementById('salPayMonth').value.slice(0, 4));
+}
+
+function salMonthsYear(year) {
+  const cur = document.getElementById('salPayMonth').value;
+  document.getElementById('salMonths').innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <button onclick="salMonthsYear(${year - 1})" aria-label="Anno precedente" style="${_SAL_BTN};width:52px;height:40px;font-size:18px">‹</button>
+      <div style="flex:1;text-align:center;font-weight:800;color:var(--text)">${year}</div>
+      <button onclick="salMonthsYear(${year + 1})" aria-label="Anno successivo" style="${_SAL_BTN};width:52px;height:40px;font-size:18px">›</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${SAL_MONTHS.map((name, i) => {
+      const ym = `${year}-${String(i + 1).padStart(2, '0')}`;
+      const done = (APP.salaryHistory || {})[ym];
+      return `<button onclick="salGoMonth('${ym}')" style="${_SAL_BTN};font-size:14px${ym === cur ? ';border-color:var(--blue);color:var(--blue)' : ''}">${name.slice(0, 3)}${done ? ' <span style="color:var(--green)">✓</span>' : ''}</button>`;
+    }).join('')}</div>`;
 }
 
 function salReprefill() {
   const pm = document.getElementById('salPayMonth')?.value || _salCurrentPayMonth();
+  delete _salDrafts[pm];
   // Drop any saved record so prefill comes fresh from the roster.
   if (APP.salaryHistory && APP.salaryHistory[pm]) { delete APP.salaryHistory[pm]; save(); }
   openSalary(pm);
@@ -402,6 +454,8 @@ function salSave() {
     savedAt: Date.now(),
   };
   save();
+  delete _salDrafts[input.payMonth];
+  _salLoaded = JSON.stringify(input);
   const m = document.getElementById('salSaveMsg');
   if (m) { m.style.display = 'block'; setTimeout(() => { if(m) m.style.display='none'; }, 2500); }
 }
@@ -409,6 +463,9 @@ function salSave() {
 window.openSalary     = openSalary;
 window.closeSalary    = closeSalary;
 window.salCalc        = salCalc;
-window.salChangeMonth = salChangeMonth;
+window.salGoMonth     = salGoMonth;
+window.salStepMonth   = salStepMonth;
+window.salToggleMonths = salToggleMonths;
+window.salMonthsYear  = salMonthsYear;
 window.salReprefill   = salReprefill;
 window.salSave        = salSave;
