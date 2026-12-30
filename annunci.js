@@ -10,10 +10,10 @@
 // Without Marius mode nothing here runs, and neither does it on a computer.
 
 const ANN_DB = 'crewpsr_audio';
-const ANN_LANGS = { it: 'Italiano', en: 'Inglese', ro: 'Romeno', fr: 'Francese', es: 'Spagnolo', pl: 'Polacco' };
-// Airport → language offered on top of Italian and English.
-// New route: add it here (the language must exist in ANN_LANGS).
-const ANN_ROUTES = { OTP: 'ro', CRL: 'fr', VLC: 'es', KRK: 'pl', WRO: 'pl' };
+const ANN_LANGS = { it: 'Italiano', en: 'Inglese', ro: 'Romeno', fr: 'Francese', es: 'Spagnolo', pl: 'Polacco', nl: 'Olandese', de: 'Tedesco' };
+// Airport → languages offered on top of Italian and English.
+// New route: add it here (the languages must exist in ANN_LANGS).
+const ANN_ROUTES = { OTP: ['ro'], CRL: ['fr', 'nl'], VLC: ['es'], KRK: ['pl'], WRO: ['pl'], NRN: ['de'] };
 
 const _annOn = () => !!APP.mariusMode && !matchMedia('(hover:hover) and (pointer:fine)').matches;
 
@@ -35,8 +35,7 @@ function annForDay(ds) {
   const byLang = {};
   flights.forEach(f => [f.from, f.to].forEach(a => {
     const code = String(a).trim().toUpperCase();
-    const lang = ANN_ROUTES[code];
-    if (lang) (byLang[lang] = byLang[lang] || new Set()).add(code);
+    (ANN_ROUTES[code] || []).forEach(lang => (byLang[lang] = byLang[lang] || new Set()).add(code));
   }));
   return [
     ...Object.keys(byLang).map(lang => ({ lang, where: [...byLang[lang]].join(' · ') })),
