@@ -44,6 +44,30 @@ function annForDay(ds) {
   ];
 }
 
+// Every recording, whatever the day: Marius mode panel → Annunci.
+function annAll() {
+  return Object.keys(ANN_LANGS).map(lang => ({
+    lang, where: Object.keys(ANN_ROUTES).filter(a => ANN_ROUTES[a].includes(lang)).join(' · '),
+  }));
+}
+
+function openAnnunci() {
+  document.getElementById('settingModalTitle').textContent = '📢 Annunci';
+  document.getElementById('settingModalBody').innerHTML = `
+    <button class="btn secondary" style="margin-bottom:12px" onclick="annClosed();openMariusPanel()">‹ Marius mode</button>
+    <div class="ann-list" id="annAll">${_annInner(annAll())}</div>
+    <button class="btn secondary" style="margin-top:16px" onclick="closeModal('settingModal')">Chiudi</button>`;
+  document.getElementById('settingModal').classList.add('open');
+}
+
+// The list with all of them goes away: nothing keeps playing without a stop button.
+function annClosed() {
+  const all = document.getElementById('annAll');
+  if (!all) return;
+  all.remove();
+  annStop();
+}
+
 // ── Section in the day detail ────────────────────────────────────
 function annSectionHtml(ds) {
   const list = _annOn() ? annForDay(ds) : [];
@@ -51,7 +75,7 @@ function annSectionHtml(ds) {
   if (!list.length) return '';
   // Closed like "Swap available"; stays open only while something is playing.
   return _ddCollapsible('Annunci', `<span id="annCount">${_annCount(list)}</span>`,
-    `<div id="annCard" data-ds="${ds}">${_annInner(list)}</div>`, !!_annPlaying);
+    `<div class="ann-list" id="annCard" data-ds="${ds}">${_annInner(list)}</div>`, !!_annPlaying);
 }
 
 // Next to the title: what is playing, visible also with the menu closed.
@@ -82,6 +106,8 @@ function _annInner(list) {
 }
 
 function _annRedraw() {
+  const all = document.getElementById('annAll');
+  if (all) all.innerHTML = _annInner(annAll());
   const card = document.getElementById('annCard');
   if (!card) return;
   const list = annForDay(card.dataset.ds);
@@ -95,11 +121,13 @@ function _annLeft() {
 }
 
 function _annTick() {
-  const row = _annPlaying && document.querySelector(`#annCard .ann-row[data-lang="${_annPlaying}"]`);
-  if (!row || !_annAudio.duration) return;
-  row.querySelector('.ann-side').textContent = _annLeft();
-  document.getElementById('annCount').textContent = _annCount([]);
-  row.querySelector('.ann-bar').style.width = (100 * _annAudio.currentTime / _annAudio.duration) + '%';
+  if (!_annPlaying || !_annAudio.duration) return;
+  document.querySelectorAll(`.ann-list .ann-row[data-lang="${_annPlaying}"]`).forEach(row => {
+    row.querySelector('.ann-side').textContent = _annLeft();
+    row.querySelector('.ann-bar').style.width = (100 * _annAudio.currentTime / _annAudio.duration) + '%';
+  });
+  const count = document.getElementById('annCount');
+  if (count) count.textContent = _annCount([]);
 }
 
 // ── Play / stop ──────────────────────────────────────────────────

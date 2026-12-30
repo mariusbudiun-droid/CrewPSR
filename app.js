@@ -4,7 +4,7 @@
 // Bump this when releasing a new version. The number is shown in the
 // Info screen footer AND used by sw.js for the cache name (so a bump
 // invalidates the old cache automatically). Keep in sync with sw.js APP_VERSION.
-const APP_VERSION = '1.26.1';
+const APP_VERSION = '1.27.0';
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -350,6 +350,7 @@ function setLang(lang) {
 // NAV
 // ══════════════════════════════════════════════════════════════
 function closeModal(id) {
+  if (id === 'settingModal') annClosed();
   document.getElementById(id).classList.remove('open');
 }
 
