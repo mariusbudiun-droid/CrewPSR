@@ -66,6 +66,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-
 #mainApp #nav-swap { margin-bottom: 17px; }
 #mainApp #nav-swap::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -9px; height: 1px; background: var(--dk-line); }
 #mainApp #dkInstall { margin-top: auto; }
+#mainApp #dkUpdate, #mainApp #dkUpdate * { color: #fff; }
+#mainApp #dkUpdate { background: #0067c0; margin-bottom: 8px; }
 
 /* ── The page: a sheet on the window ── */
 #mainApp .screen {
@@ -340,4 +342,8 @@ input[type=checkbox] { accent-color: var(--blue); }
   #screen-calendar .dk-tool, #screen-calendar .dk-seg button { padding: 0 9px !important; }
   #statsContent { grid-template-columns: minmax(0, 1fr); }
   #mainApp #screen-swap.active { grid-template-columns: 250px minmax(0, 1fr); }
+}
+@media (max-width: 819px) {
+  #screen-calendar .cal-day { padding: 5px; }
+  #screen-calendar .dk-t, #screen-calendar .cal-sub { font-size: 12px; }
 }
