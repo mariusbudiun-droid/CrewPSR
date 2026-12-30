@@ -399,7 +399,7 @@ if (matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)').matches
       <button class="btn secondary" onclick="resetPinOnly()">🔓 Forgot PIN? Reset PIN only</button>
     </div>
     <div style="padding:0 16px 16px">
-      <button class="btn secondary" onclick="if(confirm('Reset all data?')){localStorage.clear();location.reload()}">🗑 Reset all data</button>
+      <button class="btn secondary" onclick="if(confirm('Reset all data?')){localStorage.clear();annWipe().finally(()=>location.reload())}">🗑 Reset all data</button>
     </div>
   </div>
 
@@ -759,6 +759,7 @@ if (matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)').matches
 <script src="push.js"></script>
 <script src="calendar-feed.js"></script>
 <script src="marius-sync.js"></script>
+<script src="annunci.js"></script>
 <script src="app.js"></script>
 <script src="desktop.js"></script>
 <script>
