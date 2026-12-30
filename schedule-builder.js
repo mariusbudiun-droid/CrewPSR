@@ -13,7 +13,8 @@
 //     per-day swap.
 // No roster number is asked: imports just merge by day + shift, deduped by
 // date, and confidence = how many distinct days confirm a rotation.
-// Everything is LOCAL (APP.scheduleBuilder); nothing goes to Supabase.
+// The draft lives in APP.scheduleBuilder and follows the owner's private
+// account copy (marius-sync.js, v1.25.0). Other users never see it.
 
 const SB_SEASON_START    = '2026-11-01';
 const SB_TURNAROUND_MIN  = 20;    // min minutes between a morning arrival and the afternoon departure of the same plane

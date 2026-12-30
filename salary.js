@@ -4,8 +4,8 @@
 //
 // Estimates the Malta Air / Customer Service Agent 5+ net payslip, modelled
 // on 9 real 2026 payslips (Jul & Sep 2026 reproduce to the cent). All data is
-// LOCAL ONLY (APP.salaryHistory in localStorage) — never sent to Supabase,
-// never visible to other users. Shown only while APP.mariusMode is true.
+// in APP.salaryHistory (localStorage) and, since v1.25.0, in the owner's
+// private account copy (marius-sync.js). Never visible to other users. Shown only while APP.mariusMode is true.
 //
 // Timing rule: payslip of month M pays the FIXED of M + the VARIABLES of M-1
 // (hours, diaria, SBY, AL, BH, training, leave, commission). The variables are
