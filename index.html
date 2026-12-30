@@ -544,6 +544,11 @@ if (matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)').matches
       <div style="font-size:22px; font-weight:800; color:var(--text)">More</div>
     </div>
     <div style="margin:8px 16px 0;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+      <button id="moreMarius" onclick="openMariusPanel()">
+        <span style="font-size:22px;width:32px;text-align:center">🔧</span>
+        Marius mode
+        <span style="margin-left:auto;color:var(--text3);font-size:18px">›</span>
+      </button>
       <button onclick="nav('statistics')"
         style="width:100%;display:flex;align-items:center;gap:14px;padding:16px;
                background:none;border:none;border-bottom:1px solid var(--border);
