@@ -82,7 +82,7 @@ function openMariusPanel() {
   title.textContent = '🔧 Marius mode';
   body.innerHTML = `
     <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:16px">
-      Owner tools. Schedule Builder and Stipendio stay on this device only.
+      Owner tools. Roster, crew directory, Stipendio and Schedule Builder follow your account.
     </div>
 
     <div class="marius-tile" id="msTile" style="display:block;cursor:default">${_msTileInner()}</div>
@@ -104,7 +104,7 @@ function openMariusPanel() {
       <div class="marius-tile-icon">💶</div>
       <div style="flex:1">
         <div class="marius-tile-title">Stipendio</div>
-        <div class="marius-tile-sub">Stima la busta paga dal roster (solo tu, solo locale)</div>
+        <div class="marius-tile-sub">Stima la busta paga dal roster (visibile solo a te)</div>
       </div>
       <div style="color:var(--text3)">›</div>
     </div>

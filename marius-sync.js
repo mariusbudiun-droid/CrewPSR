@@ -20,10 +20,14 @@ const MSYNC_KEY = 'crewpsr_msync';
 const MSYNC_BEFORE_KEY = 'crewpsr_v1_before_sync'; // copy replaced at first login
 
 // Only these leave the device. Everything else in APP stays local: PIN and
-// password, push subscription, calendar token, crew directory (colleagues'
-// phone numbers), payslips, Schedule Builder draft.
+// password, push subscription, calendar token.
 const MSYNC_DAY_MAPS = ['assignments', 'customFlights', 'assignDetails'];
 const MSYNC_MAPS     = ['actualFlt', 'actualArr'];
+// Added in v1.25.0 (schema 2). Kept out of the account copy while empty, so a
+// device that never had them cannot look like it deleted them. Older clients
+// use msync_get / msync_put, which hide and preserve these keys on the server.
+const MSYNC_EXTRA    = ['crew', 'salaryHistory']; // roster → people, month → payslip
+const MSYNC_SCHEMA   = 2;
 const MSYNC_VALUES   = ['roster', 'refDate', 'role', 'lang', 'themeName', 'themeMode', 'glass', 'fmlFix261223'];
 
 let _ms = null;            // { uid, email, access, refresh, exp, version, base, editedAt, lastSync }
@@ -61,6 +65,9 @@ function _msStr(v) {
   return JSON.stringify(v === undefined ? null : v);
 }
 
+const _msHolds = v => v && typeof v === 'object' ? Object.values(v).some(_msHolds) : !!v;
+const _msSbUsed = d => !!d && ((d.candidates || []).length > 0 || _msHolds(d.overrides));
+
 // One entry per day, so a day is always taken whole from one device.
 function msPack(app) {
   const out = { days: {} };
@@ -70,6 +77,13 @@ function msPack(app) {
   }));
   MSYNC_MAPS.forEach(m => { out[m] = app[m] || {}; });
   MSYNC_VALUES.forEach(k => { if (app[k] !== undefined && app[k] !== null) out[k] = app[k]; });
+  const crew = {};
+  Object.keys(app.crew || {}).forEach(r => {
+    if ((app.crew[r] || []).some(m => m && (m.code || m.name || m.phone))) crew[r] = app.crew[r];
+  });
+  if (Object.keys(crew).length) out.crew = crew;
+  if (Object.keys(app.salaryHistory || {}).length) out.salaryHistory = app.salaryHistory;
+  if (_msSbUsed(app.scheduleBuilder)) out.scheduleBuilder = app.scheduleBuilder;
   return JSON.parse(JSON.stringify(out));
 }
 
@@ -81,6 +95,13 @@ function msUnpack(data, app) {
   });
   MSYNC_MAPS.forEach(m => { app[m] = data[m] || {}; });
   MSYNC_VALUES.forEach(k => { if (data[k] !== undefined) app[k] = data[k]; else delete app[k]; });
+  app.crew = data.crew || {};
+  for (let i = 1; i <= 16; i++) {
+    if (!app.crew[i]) app.crew[i] = Array.from({ length: 5 }, () => ({ code: '', phone: '', name: '' }));
+  }
+  app.salaryHistory = data.salaryHistory || {};
+  if (data.scheduleBuilder) app.scheduleBuilder = data.scheduleBuilder;
+  else if (_msSbUsed(app.scheduleBuilder)) delete app.scheduleBuilder;
 }
 
 function _msMergeMap(base, mine, theirs, mineWins) {
@@ -95,20 +116,25 @@ function _msMergeMap(base, mine, theirs, mineWins) {
 }
 
 function msMerge(base, mine, theirs, mineWins) {
-  const flat = d => { const o = { ...(d || {}) }; delete o.days; MSYNC_MAPS.forEach(m => delete o[m]); return o; };
+  const flat = d => { const o = { ...(d || {}) }; delete o.days; [...MSYNC_MAPS, ...MSYNC_EXTRA].forEach(m => delete o[m]); return o; };
   const out = _msMergeMap(flat(base), flat(mine), flat(theirs), mineWins);
   ['days', ...MSYNC_MAPS].forEach(m => {
     out[m] = _msMergeMap(base && base[m], mine && mine[m], theirs && theirs[m], mineWins);
+  });
+  MSYNC_EXTRA.forEach(m => {
+    const v = _msMergeMap(base && base[m], mine && mine[m], theirs && theirs[m], mineWins);
+    if (Object.keys(v).length) out[m] = v;
   });
   return out;
 }
 
 const _msDays = d => Object.keys((d && d.days) || {}).length;
-// More than half of a real roster gone at once is never a normal edit.
-const _msTooMuchLost = (from, to) => {
-  const kept = Object.keys(from.days || {}).filter(ds => (to.days || {})[ds]).length;
-  return _msDays(from) >= 10 && kept < _msDays(from) / 2;
-};
+// More than half of a real roster (or crew directory, or payslips) gone at
+// once is never a normal edit.
+const _msTooMuchLost = (from, to) => [['days', 10], ['crew', 3], ['salaryHistory', 3]].some(([m, min]) => {
+  const keys = Object.keys(from[m] || {});
+  return keys.length >= min && keys.filter(k => (to[m] || {})[k]).length < keys.length / 2;
+});
 
 // ── Server ───────────────────────────────────────────────────────
 async function _msAuth(path, body, token) {
@@ -187,7 +213,11 @@ async function _msSyncOnce(force) {
   if (_ms.base && APP.msyncUid !== _ms.uid) { _ms.base = null; _ms.version = 0; }
 
   for (let i = 0; i < 5; i++) {
-    const r = await _msRpc('msync_get', { p_version: _ms.base ? _ms.version : -1 });
+    // After an update from schema 1 the common copy lacks the new sections:
+    // ask for the whole account copy again, whatever its version.
+    const upgraded = _ms.base && _ms.schema !== MSYNC_SCHEMA;
+    if (upgraded && APP.roster) localStorage.setItem(MSYNC_BEFORE_KEY, JSON.stringify(APP));
+    const r = await _msRpc('msync_get2', { p_version: _ms.base && !upgraded ? _ms.version : -1 });
     const hasLocal = !!(APP.roster && APP.refDate);
     const mine = msPack(APP);
     const seq = _msEditSeq;
@@ -220,13 +250,14 @@ async function _msSyncOnce(force) {
     } else if (APP.msyncUid !== _ms.uid) {
       _msApplied(true);
     }
-    if (theirs) { _ms.base = theirs; _ms.version = r.version; _msSaveState(); }
+    if (theirs) { _ms.base = theirs; _ms.version = r.version; _ms.schema = MSYNC_SCHEMA; _msSaveState(); }
 
     if (!theirs || _msStr(next) !== _msStr(theirs)) {
-      const v = await _msRpc('msync_put', { p_version: theirs ? r.version : 0, p_data: next, p_device: _msDevice() });
+      const v = await _msRpc('msync_put2', { p_version: theirs ? r.version : 0, p_data: next, p_device: _msDevice() });
       if (v === -1) continue; // another device wrote first: merge again
       _ms.base = next;
       _ms.version = v;
+      _ms.schema = MSYNC_SCHEMA;
     }
     _ms.lastSync = Date.now();
     if (seq === _msEditSeq) _ms.editedAt = 0;
@@ -254,6 +285,7 @@ function _msRedraw() {
     renderHome();
     renderCalendar();
     renderSettings();
+    if (crewUnlocked) renderCrewList();
   } catch (e) { console.warn('[msync] redraw', e); }
 }
 
@@ -453,10 +485,10 @@ function _msTileInner() {
   const src = r ? `${_msDays(r.data)} giorni, aggiornati ${_msWhen(r.updated_at)} da ${_mariusEsc(r.device || '?')}` : '';
   const pick = btn(`Usa quelli dell'account`, `msChoose('theirs')`) + btn('Usa quelli di questo dispositivo', `msChoose('mine')`, true);
   switch (_msStatus) {
-    case 'choose': return row('⚠️', 'Quali voli tengo?',
+    case 'choose': return row('⚠️', 'Quali dati tengo?',
       `Nell'account: ${src}.<br>Su questo dispositivo: ${_msDays(msPack(APP))} giorni.`, pick);
     case 'guard': return row('⚠️', 'Sincronizzazione in pausa',
-      `Sparirebbe più di metà dei tuoi voli, quindi non ho toccato niente.<br>Nell'account: ${src}.<br>Su questo dispositivo: ${_msDays(msPack(APP))} giorni.`, pick);
+      `Sparirebbe più di metà dei voli, della rubrica o degli stipendi, quindi non ho toccato niente.<br>Nell'account: ${src}.<br>Su questo dispositivo: ${_msDays(msPack(APP))} giorni.`, pick);
     case 'login': return row('🔑', 'Accedi di nuovo', 'La sessione è scaduta. I voli su questo dispositivo sono al sicuro.', btn('Accedi', 'openMariusLogin()'));
     case 'offline': return row('✈️', 'Offline', `Sincronizzo appena torna la connessione. Ultima volta: ${_msWhen(_ms.lastSync)}`);
     case 'error': return row('⚠️', 'Sincronizzazione non riuscita', `Riprovo da solo. Ultima volta: ${_msWhen(_ms.lastSync)}`, btn('Riprova ora', 'msSync()', true));
@@ -466,7 +498,7 @@ function _msTileInner() {
 }
 
 async function msChoose(which) {
-  const what = which === 'mine' ? 'I voli nell\'account verranno sostituiti con quelli di questo dispositivo.' : 'I voli su questo dispositivo verranno sostituiti con quelli dell\'account.';
+  const what = which === 'mine' ? 'I dati nell\'account verranno sostituiti con quelli di questo dispositivo.' : 'I dati su questo dispositivo verranno sostituiti con quelli dell\'account.';
   if (!confirm(what + ' Continuare?')) return;
   if (_msRunning) await _msRunning;
   _msSetStatus('syncing');
