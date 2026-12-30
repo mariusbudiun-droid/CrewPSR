@@ -1,0 +1,210 @@
+/* ══════════════════════════════════════════════════════════════
+   DESKTOP LAYOUT — computers only
+   Loaded with media="(min-width:1000px) and (hover:hover) and (pointer:fine)"
+   (see index.html), so phones and tablets never apply any of this.
+   desktop.js uses the same query for the few things CSS can't do.
+   ══════════════════════════════════════════════════════════════ */
+:root { --dk-top: 60px; --dk-side: 224px; --dk-panel: 400px; }
+
+/* ── Shell: top bar, sidebar on the left, content ── */
+#mainApp:not([style*="none"]) {
+  max-width: none;
+  display: grid !important; /* app.js sets display:flex inline */
+  grid-template: var(--dk-top) minmax(0, 1fr) / var(--dk-side) minmax(0, 1fr);
+}
+#mainApp .topbar { grid-area: 1 / 1 / 2 / 3; padding: 0 28px; z-index: 5; }
+#mainApp .topbar-logo { font-size: 23px; }
+#mainApp .topbar-info { display: flex; align-items: baseline; gap: 12px; }
+#mainApp .topbar-info .day-label { font-size: 15px; }
+#mainApp .topbar-info .roster-label { font-size: 13px; }
+#mainApp .screen { grid-area: 2 / 2 / 3 / 3; min-height: 0; padding: 20px 28px 32px; }
+/* flex columns squash their children when the window is short: scroll instead */
+#mainApp .screen:not(#screen-calendar) > * { flex-shrink: 0; }
+
+#mainApp .bottom-nav {
+  grid-area: 2 / 1 / 3 / 2;
+  position: static; transform: none;
+  width: auto; max-width: none;
+  flex-direction: column; justify-content: flex-start; gap: 4px;
+  padding: 18px 12px; overflow-y: auto;
+  border: none; border-right: 1px solid var(--border); border-radius: 0;
+  box-shadow: none;
+}
+#mainApp .nav-btn {
+  flex: none; flex-direction: row; gap: 12px;
+  padding: 11px 14px; border-radius: 12px;
+  color: var(--text2); text-align: left;
+}
+#mainApp .nav-btn .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+#mainApp .nav-btn .nav-label { font-size: 15px; letter-spacing: 0; }
+#mainApp .nav-btn:hover { background: var(--bg2); }
+#mainApp .nav-btn.active { background: var(--blue-lt); color: var(--blue); }
+#mainApp #nav-swap { margin-bottom: 20px; }
+
+#screen-schedule > div:first-child, #screen-settings > div:first-child, #screen-info > div:first-child,
+#screen-more > div:first-child, #crewContent > div:first-child { padding-top: 0 !important; }
+
+/* ── Mouse feedback ── */
+.btn:hover, .dd-action-btn:hover { filter: brightness(1.07); }
+.cal-day:not(.empty):hover, .info-tile:hover, .dd-navbtn:hover, .cal-import-btn:hover,
+.home-slide .today-hero:hover { filter: brightness(0.96); }
+.assign-option:hover { border-color: var(--border2); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* no "phone" back buttons: the sidebar is always there */
+#screen-statistics button[onclick="nav('more')"],
+#screen-sync button[onclick="nav('more')"],
+#crewPinGate button[onclick="nav('swap')"] { display: none; }
+
+/* ── Home: today big, the next six days beside it ── */
+#homeDots { display: none; }
+#flightCountdown { margin: 0 0 18px !important; }
+#homeSlider { overflow: visible !important; flex: none !important; }
+#homeSlides {
+  display: grid !important; transform: none !important; height: auto; min-height: 0 !important;
+  grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); gap: 16px;
+  align-items: start;
+}
+#homeSlides > .home-slide { min-width: 0 !important; max-width: none; min-height: 0 !important; overflow: visible !important; }
+#homeSlides > .home-slide:first-child { grid-row: 1 / 3; }
+.home-slide .today-hero { margin: 0; padding: 18px; min-height: 172px; cursor: pointer; }
+.home-slide:first-child .today-hero { padding: 26px; min-height: 210px; }
+/* days off in green, so the week reads at a glance */
+#homeSlides > .home-slide:has(> .card[style*="--off"]) .today-hero { background: linear-gradient(135deg, #047857, #10b981); }
+[data-mode="dark"] #homeSlides > .home-slide:has(> .card[style*="--off"]) .today-hero { background: linear-gradient(135deg, #022c1a, #065f46); }
+.home-slide .today-hero .shift-name { font-size: 21px; }
+.home-slide:first-child .today-hero .shift-name { font-size: 36px; }
+.home-slide .today-hero .report-row { gap: 6px; margin-bottom: 8px; }
+.home-slide:not(:first-child) .today-hero .report-time { font-size: 12px; padding: 5px 8px; }
+.home-slide:not(:first-child) .today-hero { box-shadow: var(--shadow2); }
+.home-slide .section-title { margin: 12px 2px 6px; }
+.home-slide:not(:first-child) .section-title { display: none; }
+.home-slide:not(:first-child) .flight-block { margin-top: 8px; }
+.home-slide:not(:first-child) .flight-block-header { display: none; }
+.home-slide:not(:first-child) .flight-row { padding: 8px 12px; gap: 8px; }
+.home-slide:not(:first-child) .flight-route { font-size: 13px; min-width: 66px; }
+.home-slide .flight-times { white-space: nowrap; text-align: right; }
+.home-slide:first-child .flight-route { font-size: 16px; }
+.home-slide:first-child .flight-times { font-size: 15px; }
+.home-slide .flight-block, .home-slide .swap-card, .home-slide .card { margin-left: 0 !important; margin-right: 0 !important; }
+.home-slide > .card { margin-top: 8px !important; }
+.home-slide > div[onclick] { margin: 8px 0 6px !important; }
+.home-slide > div[id$="-body"] > div { margin-left: 0 !important; margin-right: 0 !important; }
+#screen-home .whats-new-btn { margin-top: 24px; font-size: 13px; padding: 9px 20px; }
+
+/* ── Calendar: big month, day detail always open on the right ── */
+#mainApp #screen-calendar { padding: 0 var(--dk-panel) 0 0; }
+#screen-calendar .cal-topbar { background: none; border-bottom: 1px solid var(--border); flex-direction: row; align-items: center; padding: 0 28px; height: 60px; gap: 22px; }
+#screen-calendar .cal-topbar-row1 { order: 2; margin-left: auto; padding: 0; }
+#screen-calendar .cal-topbar-row2 { flex: 1; justify-content: flex-start; align-items: baseline; gap: 18px; padding: 0; }
+#screen-calendar .cal-topbar-title { display: none; }
+#screen-calendar .cal-month-indicator { font-size: 21px; font-weight: 800; }
+#screen-calendar .cal-month-hours-indicator { font-size: 14px; }
+#screen-calendar .cal-scroll { padding: 4px 20px 20px; }
+#screen-calendar .cal-import-btn { font-size: 13px; padding: 8px 14px; }
+#screen-calendar .cal-dow { font-size: 12px; }
+#screen-calendar .cal-grid-inner { gap: 6px; }
+#screen-calendar .cal-day { aspect-ratio: auto; height: clamp(64px, calc((100vh - 270px) / 6), 116px); border-radius: 12px; gap: 6px; padding: 6px; }
+#screen-calendar .cal-dn { font-size: 18px; }
+#screen-calendar .cal-sub { font-size: 12px; line-height: 1.25; }
+#screen-calendar .cal-day.dk-sel { box-shadow: 0 0 0 3px var(--text2); }
+
+#dayDetailScreen, #customFlightsScreen {
+  inset: var(--dk-top) 0 0 auto !important;
+  width: var(--dk-panel);
+  border-left: 1px solid var(--border);
+}
+/* above the page, below the modals */
+#dayDetailScreen { z-index: 20 !important; }
+#customFlightsScreen { z-index: 30 !important; }
+#dayDetailScreen .dd-back { visibility: hidden; }
+#dayDetailScreen .dd-header { height: 60px; }
+
+/* ── Schedule: whole week in one table (built by desktop.js) ── */
+#screen-schedule > div:nth-child(1), #screen-schedule > div:nth-child(2) { padding-left: 0 !important; padding-right: 0 !important; }
+#mainApp #screen-schedule > div:nth-child(2) { align-self: flex-end; margin-top: -48px; }
+#schedDaySelect { display: none; }
+.dk-week { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); table-layout: fixed; }
+.dk-week th { font-size: 13px; font-weight: 700; padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+.dk-week th.early { background: var(--early-lt); color: var(--early); }
+.dk-week th.late { background: var(--late-lt); color: var(--late); }
+.dk-week th:first-child, .dk-week td:first-child { width: 116px; }
+.dk-week td { padding: 10px 14px; vertical-align: top; border-bottom: 1px solid var(--border); }
+.dk-week td + td, .dk-week th + th { border-left: 1px solid var(--border); }
+.dk-week tr:last-child td { border-bottom: none; }
+.dk-week .dk-day { font-weight: 700; font-size: 14px; }
+.dk-week tr.today .dk-day { color: var(--blue); }
+.dk-week tr.today td:first-child { box-shadow: inset 4px 0 0 var(--blue); }
+.dk-week .seg-flight { flex-wrap: wrap; }
+.dk-week .seg-times { font-size: 12px; white-space: nowrap; }
+
+/* ── Swap: form on the left, results on the right ── */
+#mainApp #screen-swap.active { display: grid; grid-template: auto auto 1fr / 340px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+#screen-swap > div:nth-child(1) { grid-area: 1 / 1 / 2 / 3; padding: 0 0 14px !important; }
+#screen-swap > .card { grid-area: 2 / 1; margin: 0; }
+#screen-swap > div:nth-child(4) { grid-area: 3 / 1; }
+#screen-swap > div:nth-child(4) button { border: 1px solid var(--border) !important; border-radius: 12px; }
+#swapResults { grid-area: 2 / 2 / 4 / 3; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; align-content: start; }
+#swapResults > * { margin: 0; }
+#swapResults > .section-title, #swapResults > .empty-state, #swapResults > div[style*="padding:0 16px 8px"] { grid-column: 1 / -1; padding-left: 0 !important; }
+
+/* ── Crew directory ── */
+#crewContent > * { padding-left: 0 !important; padding-right: 0 !important; }
+#crewList { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; align-items: start; }
+#crewList .crew-roster-card { margin: 0; }
+#crewContent .section-title { margin-left: 0; }
+#crewContent > div { max-width: 720px; }
+#crewContent > div:first-child, #crewContent > #crewList { max-width: none; }
+
+/* ── Statistics ── */
+#screen-statistics > div:first-child, #screen-sync > div:first-child { background: none !important; border: none !important; box-shadow: none !important; position: static !important; padding: 0 0 14px !important; }
+#screen-statistics > div:first-child span, #screen-sync > div:first-child span { font-size: 22px !important; font-weight: 800 !important; }
+#statsBody, #syncScreenContent { padding: 0 !important; overflow: visible !important; }
+#statsBody { max-width: 1180px; width: 100%; }
+#statsBody > div:first-child { max-width: 460px; }
+#statsContent { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
+#statsContent > * { grid-column: 1 / -1; }
+#statsContent > div[style="margin-bottom:20px"] { grid-column: auto; }
+#statsContent > div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; }
+#syncScreenContent { max-width: 620px; }
+
+/* ── Settings, Info, More ── */
+#mainApp #screen-settings, #mainApp #screen-info, #mainApp #screen-more { align-items: stretch; }
+#screen-settings > div, #screen-info > div, #screen-more > div { width: 100%; max-width: 720px; margin-left: 0 !important; margin-right: 0 !important; }
+#screen-settings > div:first-child, #screen-info > div:first-child, #screen-more > div:first-child,
+#screen-info > div:nth-child(2), #tutorialContent, #disclaimerContent { padding-left: 0 !important; padding-right: 0 !important; }
+#screen-settings > div[style*="padding:4px"], #screen-settings > div[style*="padding:0 16px 16px"] { padding-left: 0 !important; padding-right: 0 !important; }
+#screen-settings .btn { max-width: 340px; }
+#screen-info > div:nth-child(2) { grid-template-columns: repeat(3, 1fr) !important; }
+#screen-info .card { margin-left: 0; margin-right: 0; }
+/* already in the sidebar */
+#screen-more button[onclick^="nav("] { display: none !important; }
+#screen-more > div > button:hover, #screen-more > div > a:hover { background: var(--bg2) !important; }
+
+/* ── Dialogs: centred windows instead of bottom sheets ── */
+.modal-backdrop { align-items: center; }
+#settingModal .modal, #pinModal .modal {
+  max-width: 540px; max-height: 86vh; padding: 26px;
+  border: 1px solid var(--border); border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.3);
+  animation: dkPop 0.16s ease;
+}
+#pinModal .modal { max-width: 360px; }
+.modal-handle { display: none; }
+@keyframes dkPop { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+
+/* Full-screen phone pages (salary, builder, import preview, shared roster) */
+#salaryScreen, #scheduleBuilderScreen, #importPreviewScreen, #sharedRosterScreen {
+  inset: 28px max(28px, calc(50vw - 380px)) !important;
+  border-radius: 20px;
+  box-shadow: 0 0 0 100vmax rgba(15,23,42,0.5), 0 24px 70px rgba(0,0,0,0.3);
+}
+
+/* ── Small laptop windows ── */
+@media (max-width: 1279px) {
+  :root { --dk-side: 196px; --dk-panel: 340px; }
+  #homeSlides { grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); }
+  #homeSlides > .home-slide:first-child { grid-row: 1 / 4; }
+  #screen-calendar .cal-month-indicator { font-size: 18px; white-space: nowrap; }
+  #screen-calendar .cal-month-hours-indicator { display: none; } /* also shown above each month */
+  .dk-week td, .dk-week th { padding-left: 10px; padding-right: 10px; }
+}

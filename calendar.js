@@ -344,6 +344,7 @@ function _buildMonthBlock(year, month, todayStr) {
     const sub       = _cellSub(ds, assign, type, sched);
 
     const cell = document.createElement('div');
+    cell.dataset.ds = ds;
     cell.className = `cal-day ${cellClass}${isToday ? ' today-ring' : ''}`;
     cell.innerHTML = `<div class="cal-dn">${d}</div>${sub ? `<div class="cal-sub">${sub}</div>` : ''}`;
     cell.addEventListener('click', () => openDay(ds));
