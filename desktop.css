@@ -175,17 +175,20 @@ input[type=checkbox] { accent-color: var(--blue); }
 .dk-hint { font-size: 13px; color: var(--text2); margin: 4px 26px 18px; }
 .dk-none { flex: 1; min-height: 112px; display: grid; place-items: center; font-size: 16px; color: var(--text2); }
 
-/* ── Calendar: the month fills the window, the day is always open beside it ── */
+/* ── Calendar: the months scroll, the day is always open beside them ── */
 #mainApp #screen-calendar { padding: 0; margin-right: calc(var(--dk-panel) + var(--dk-gap)); border-radius: 8px 0 0 8px; border-right: none; }
-#screen-calendar .cal-topbar { flex-direction: row; height: 72px; padding: 0 24px; background: none; border: none; }
+#screen-calendar .cal-topbar { flex-direction: row; height: 64px; padding: 0 24px; background: none; border: none; }
 .dk-hours { font-size: 13px; color: var(--text2); white-space: nowrap; } .dk-hours b { color: var(--text); font-weight: 600; } .dk-hours i { display: inline-block; width: 14px; }
-#screen-calendar .cal-scroll { display: flex; min-height: 0; padding: 0 24px 24px; }
-#screen-calendar .cal-month-block { flex: 1; display: flex; flex-direction: column; margin: 0; }
-#screen-calendar .cal-month-sentinel { display: none; }
-#screen-calendar .cal-dow-row { padding: 0 0 6px; }
+#screen-calendar .cal-scroll { position: relative; min-height: 0; padding: 0 24px; container-type: size; }
+#screen-calendar .cal-month-block { margin: 0; padding-bottom: 26px; }
+#screen-calendar .cal-month-sentinel { position: sticky; top: 0; z-index: 2; height: 40px; padding: 0; align-items: center; background: var(--dk-sheet); }
+#screen-calendar .cal-month-sentinel h2 { margin: 0; font-size: 20px; font-weight: 600; white-space: nowrap; color: var(--text); }
+#screen-calendar .cal-month-sentinel h2 span { color: var(--text2); font-weight: 400; }
+#screen-calendar .cal-dow-row { position: sticky; top: 40px; z-index: 2; padding: 0 0 6px; background: var(--dk-sheet); }
 #screen-calendar .cal-dow { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: left; padding: 0 10px; color: var(--text2); }
-#screen-calendar .cal-grid-inner { flex: 1; min-height: 0; grid-auto-rows: minmax(62px, 1fr); gap: 5px; padding: 0; }
+#screen-calendar .cal-grid-inner { grid-auto-rows: clamp(66px, (100cqh - 92px) / 5.3, 170px); /* a month and the start of the next */ gap: 5px; padding: 0; }
 #screen-calendar .cal-grid-inner, #screen-calendar .cal-dow-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#screen-calendar .cal-day { scroll-margin: 76px 0 12px; }
 #screen-calendar .cal-day > * { min-width: 0; max-width: 100%; }
 #screen-calendar .cal-day {
   aspect-ratio: auto; min-height: 0; border-radius: 6px; padding: 8px 10px; gap: 0;
@@ -302,7 +305,6 @@ input[type=checkbox] { accent-color: var(--blue); }
 .pin-key { border-radius: 6px; font-weight: 400; aspect-ratio: 1.5; }
 
 @media (max-width: 1439px) {
-  .dk-hours { display: none; }
   /* narrow cells: the time goes under the number */
   #screen-calendar .cal-day { grid-template: auto auto 1fr / 1fr; padding: 6px 8px; }
   #screen-calendar .dk-t { grid-area: 2 / 1; line-height: 16px; }
@@ -322,7 +324,7 @@ input[type=checkbox] { accent-color: var(--blue); }
   #screen-calendar .cal-topbar { padding: 0 16px; gap: 10px; }
   #screen-calendar .dk-head h1 { font-size: 21px !important; }
   #screen-calendar .dk-tool, #screen-calendar .dk-seg button { padding: 0 11px !important; }
-  #screen-calendar .cal-scroll { padding: 0 16px 16px; }
+  #screen-calendar .cal-scroll { padding: 0 16px; }
   #screen-calendar .cal-dow { padding: 0 8px; }
   #dayDetailScreen .dd-header { padding: 0 14px; }
   #dayDetailScreen .dd-body { padding: 4px 14px 12px; }
