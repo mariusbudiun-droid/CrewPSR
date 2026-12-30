@@ -1486,11 +1486,6 @@ body.marius-mode .topbar-logo span {
   margin-bottom: 10px;
   cursor: pointer;
 }
-.marius-tile-muted {
-  border-left-color: var(--border);
-  opacity: 0.55;
-  cursor: default;
-}
 .marius-tile-icon { font-size: 22px; flex-shrink: 0; }
 .marius-tile-title { font-size: 14px; font-weight: 700; color: var(--text); }
 .marius-tile-sub { font-size: 12px; color: var(--text3); margin-top: 2px; line-height: 1.4; }

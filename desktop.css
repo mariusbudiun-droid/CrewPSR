@@ -281,7 +281,7 @@ input[type=checkbox] { accent-color: var(--blue); }
 #screen-info .card { margin-left: 0; margin-right: 0; }
 #screen-more button[onclick^="nav("] { display: none !important; }
 #screen-more > div > button, #screen-more > div > a { font-size: 14px !important; font-weight: 400 !important; padding: 13px 16px !important; }
-#screen-more > div > button:hover, #screen-more > div > a:hover, .setting-row[onclick]:hover, .marius-tile:not(.marius-tile-muted):hover { background: var(--dk-hover) !important; }
+#screen-more > div > button:hover, #screen-more > div > a:hover, .setting-row[onclick]:hover, .marius-tile:hover { background: var(--dk-hover) !important; }
 .setting-label { font-weight: 400; }
 
 /* ── Dialogs ── */
