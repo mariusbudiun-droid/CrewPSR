@@ -51,8 +51,6 @@ const ASSETS = [
   '/desktop.js',
   '/icon-192.png',
   '/icon-512.png',
-  '/app-icon-192.png',
-  '/app-icon-512.png',
 ];
 
 // ── Install: precache everything ─────────────────────────────────
