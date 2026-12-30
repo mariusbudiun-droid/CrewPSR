@@ -1474,6 +1474,16 @@ body.marius-mode .topbar-logo span {
   user-select: none;
 }
 
+/* More → Marius mode: only there while Marius mode is on */
+#moreMarius {
+  display: none;
+  width: 100%; align-items: center; gap: 14px; padding: 16px;
+  background: none; border: none; border-bottom: 1px solid var(--border);
+  font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600;
+  color: var(--text); cursor: pointer; text-align: left;
+}
+body.marius-mode #moreMarius { display: flex; }
+
 .marius-tile {
   display: flex;
   align-items: center;
