@@ -5,6 +5,11 @@
 <title>CrewPSR</title>
 <meta name="description" content="Pescara Cabin Crew Roster App">
 <link rel="manifest" href="manifest.json">
+<script>
+/* Computers install from their own manifest: a separate app identity, so Windows
+   can't reuse the icon it kept from an older CrewPSR install. Phones: unchanged. */
+if (matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)').matches) document.querySelector('link[rel="manifest"]').href = 'manifest-pc.json';
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f0f4ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +19,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="desktop.css" media="(min-width:1000px) and (hover:hover) and (pointer:fine)">
+<link rel="stylesheet" href="desktop.css" media="(min-width:760px) and (hover:hover) and (pointer:fine)">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>

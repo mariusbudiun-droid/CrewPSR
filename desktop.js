@@ -6,7 +6,7 @@
 // Everything here checks DK.matches first. On phones and tablets each
 // wrapper just calls the original function, so nothing changes there.
 
-const DK = window.matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)');
+const DK = window.matchMedia('(min-width:760px) and (hover:hover) and (pointer:fine)');
 
 const DK_STANDALONE = window.matchMedia('(display-mode: standalone)');
 
@@ -52,6 +52,7 @@ function _dkSidebar(on) {
     b.id = 'nav-' + id;
     b.innerHTML = `<span class="nav-icon">${_dkIcon(id)}</span><span class="nav-label"></span>`;
     b.lastChild.textContent = label;
+    b.title = label;
     b.onclick = () => nav(id);
     if (_dkActive(id)) { more.classList.remove('active'); b.classList.add('active'); }
     more.before(b);
@@ -291,7 +292,7 @@ function _dkHome() {
     return `<button class="dk-tile ${w.cls}${ds === _dkDay ? ' on' : ''}" onclick="_dkPick('${ds}')">
       <span class="dk-tile-d">${i === 0 ? 'Today' : DOW[dt.getDay()]}<b>${dt.getDate()}</b></span>
       <span class="dk-tile-t">${w.tag || w.title}</span>
-      <span class="dk-tile-r">${_dkStart(ds) || (w.type === 'off' ? '&nbsp;' : w.title)}</span></button>`;
+      <span class="dk-tile-r">${_dkStart(ds) || (w.tag && w.type !== 'off' ? w.title : '&nbsp;')}</span></button>`;
   }).join('');
 
   const { ft, dp } = calcDayFtDp(_dkDay);
