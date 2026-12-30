@@ -43,6 +43,7 @@
 
 #screen-schedule > div:first-child, #screen-settings > div:first-child, #screen-info > div:first-child,
 #screen-more > div:first-child, #crewContent > div:first-child { padding-top: 0 !important; }
+#mainApp #dkInstall { margin-top: auto; border: 1px solid var(--border); }
 
 /* ── Mouse feedback ── */
 .btn:hover, .dd-action-btn:hover { filter: brightness(1.07); }

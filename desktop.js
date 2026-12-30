@@ -8,6 +8,8 @@
 
 const DK = window.matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)');
 
+const DK_STANDALONE = window.matchMedia('(display-mode: standalone)');
+
 const _dkActive = id => !!document.getElementById('screen-' + id)?.classList.contains('active');
 
 // ── Sidebar: the pages that on the phone live under "More" ───────
@@ -32,6 +34,46 @@ function _dkSidebar(on) {
     if (_dkActive(id)) { more.classList.remove('active'); b.classList.add('active'); }
     more.before(b);
   }
+  if (!DK_STANDALONE.matches) {
+    const b = document.createElement('button');
+    b.className = 'nav-btn dk-link';
+    b.id = 'dkInstall';
+    b.innerHTML = `<span class="nav-icon">💻</span><span class="nav-label">Install app</span>`;
+    b.onclick = dkInstall;
+    more.after(b);
+  }
+}
+
+// ── Install on the computer ──────────────────────────────────────
+// Chrome and Edge hand us their install dialog through an event; the other
+// browsers (or an app that is already installed) get written instructions.
+let _dkPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  if (!DK.matches) return; // Android keeps the browser's own banner
+  e.preventDefault();
+  _dkPrompt = e;
+});
+window.addEventListener('appinstalled', () => {
+  _dkPrompt = null;
+  document.getElementById('dkInstall')?.remove();
+});
+function dkInstall() {
+  if (_dkPrompt) {
+    const p = _dkPrompt;
+    _dkPrompt = null; // the browser allows one use per event
+    p.prompt();
+    return;
+  }
+  document.getElementById('settingModalTitle').textContent = 'Install CrewPSR on this computer';
+  document.getElementById('settingModalBody').innerHTML = `
+    <div style="font-size:14px;line-height:1.7;color:var(--text2);margin:10px 0 18px">
+      <div style="margin-bottom:8px"><strong>Chrome</strong> — menu ⋮ → Cast, save and share → Install page as app</div>
+      <div style="margin-bottom:8px"><strong>Edge</strong> — menu ⋯ → More tools → Apps → Install this site as an app</div>
+      <div style="margin-bottom:8px"><strong>Safari on Mac</strong> — File → Add to Dock</div>
+      <div>Already installed? Open CrewPSR from the Start menu, the desktop or the Dock.</div>
+    </div>
+    <button class="btn" onclick="closeModal('settingModal')">OK</button>`;
+  document.getElementById('settingModal').classList.add('open');
 }
 
 // ── Calendar: day detail stays open as a side panel ──────────────
