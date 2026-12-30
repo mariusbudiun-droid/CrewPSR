@@ -160,7 +160,7 @@ function _dkClosePanels() {
   const _navD = _navDay;
   _navDay = function () {
     _navD.apply(this, arguments);
-    if (DK.matches) _dkGoTo(_detailDs);
+    if (DK.matches) _dkGoTo(_detailDs, true);
   };
 
   const _cal = renderCalendar;
@@ -209,37 +209,44 @@ function _dkWeek() {
     </tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-// ── Calendar: one month that fills the window ────────────────────
-let _dkMonth = null; // { y, m }
+// ── Calendar: the months scroll, as on the phone ─────────────────
+// Each month carries its own title and hours, which stay in sight (sticky)
+// while that month is on screen.
+let _dkMonth = null; // { y, m }: the month at the top of the view
 let _dkRefresh = null;
+
+const _dkBlock = (y, m) => document.querySelector(`#calScroll .cal-month-block[data-ym="${y}-${m}"]`);
 
 function _dkCalendar() {
   const screen = document.getElementById('screen-calendar');
-  if (!_dkMonth) { const n = new Date(); _dkMonth = { y: n.getFullYear(), m: n.getMonth() }; }
-  const { y, m } = _dkMonth;
+  const now = new Date();
+  if (!_dkMonth) _dkMonth = { y: now.getFullYear(), m: now.getMonth() };
   if (_calObserver) { _calObserver.disconnect(); _calObserver = null; }
-  const { ft, dp } = _calcMonthHours(y, m);
+  // an edit rebuilds the months: come back to the same point
+  const { y, m } = _dkMonth;
+  const old = _dkBlock(y, m);
+  const into = old ? document.getElementById('calScroll').scrollTop - old.offsetTop : 0;
   screen.innerHTML = `
     <div class="cal-topbar dk-head">
-      <h1>${MONTHS[m]} <span>${y}</span></h1>
+      <h1>Calendar</h1>
       <div class="dk-seg">
         <button onclick="_dkShiftMonth(-1)" aria-label="Previous month">‹</button>
         <button onclick="_dkGoTo(toDateStr(new Date()))">Today</button>
         <button onclick="_dkShiftMonth(1)" aria-label="Next month">›</button>
       </div>
       <div class="dk-spacer"></div>
-      ${ft > 0 ? `<div class="dk-hours"><b>${fmtHours(ft)}</b> flight<i></i><b>${fmtHours(dp)}</b> duty</div>` : ''}
       ${APP.syncLoggedIn ? `<button class="dk-tool" onclick="syncPushThenNotify()">Sync</button>` : ''}
       <button class="dk-tool" onclick="triggerRosterImport()">Import</button>
     </div>
     <div class="cal-scroll" id="calScroll"></div>`;
-  const block = _buildMonthBlock(y, m, toDateStr(new Date()));
-  block.querySelectorAll('.cal-dow').forEach((el, i) => { el.textContent = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]; });
-  block.querySelectorAll('.cal-day[data-ds]').forEach(c => {
-    const t = _dkStart(c.dataset.ds);
-    if (t) { const el = document.createElement('div'); el.className = 'dk-t'; el.textContent = t; c.appendChild(el); }
-  });
-  document.getElementById('calScroll').appendChild(block);
+  const scroll = document.getElementById('calScroll');
+  for (let o = -CAL_PAST; o <= CAL_FUTURE; o++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + o, 1);
+    scroll.appendChild(_dkMonthBlock(d.getFullYear(), d.getMonth(), toDateStr(now)));
+  }
+  const block = _dkBlock(y, m);
+  if (block) scroll.scrollTop = block.offsetTop + into;
+  scroll.addEventListener('scroll', _dkTrackMonth, { passive: true });
   _dkMarkDay();
   // an edit redraws the calendar: refresh the open day too
   clearTimeout(_dkRefresh);
@@ -247,19 +254,49 @@ function _dkCalendar() {
     if (_dkActive('calendar') && document.getElementById('dayDetailScreen').style.display === 'flex') _renderDayDetail();
   }, 0);
 }
+function _dkMonthBlock(y, m, todayStr) {
+  const block = _buildMonthBlock(y, m, todayStr);
+  block.dataset.ym = `${y}-${m}`;
+  const { ft, dp } = _calcMonthHours(y, m);
+  block.querySelector('.cal-month-sentinel').innerHTML = `<h2>${MONTHS[m]} <span>${y}</span></h2>
+    ${ft > 0 || dp > 0 ? `<div class="dk-hours"><b>${fmtHours(ft)}</b> flight<i></i><b>${fmtHours(dp)}</b> duty</div>` : ''}`;
+  block.querySelectorAll('.cal-dow').forEach((el, i) => { el.textContent = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]; });
+  block.querySelectorAll('.cal-day[data-ds]').forEach(c => {
+    const t = _dkStart(c.dataset.ds);
+    if (t) { const el = document.createElement('div'); el.className = 'dk-t'; el.textContent = t; c.appendChild(el); }
+  });
+  return block;
+}
+function _dkTrackMonth() {
+  const scroll = document.getElementById('calScroll');
+  if (!scroll?.clientHeight) return; // hidden: everything measures 0
+  let cur = null;
+  for (const b of scroll.children) { if (b.offsetTop > scroll.scrollTop + 2) break; cur = b; }
+  if (!cur) return;
+  const [y, m] = cur.dataset.ym.split('-').map(Number);
+  _dkMonth = { y, m };
+}
+function _dkShowMonth(y, m) {
+  const block = _dkBlock(y, m);
+  if (!block) return; // before the first or after the last month
+  _dkMonth = { y, m };
+  document.getElementById('calScroll').scrollTop = block.offsetTop;
+}
 function _dkShiftMonth(dir) {
   const d = new Date(_dkMonth.y, _dkMonth.m + dir, 1);
-  _dkMonth = { y: d.getFullYear(), m: d.getMonth() };
-  _dkCalendar();
+  _dkShowMonth(d.getFullYear(), d.getMonth());
 }
-// Opens a day, turning the page when it is in another month.
-function _dkGoTo(ds) {
+// Opens a day. near: move only as much as needed to see it (arrow keys).
+function _dkGoTo(ds, near) {
   const [y, m] = ds.split('-').map(Number);
-  const turn = !_dkMonth || _dkMonth.y !== y || _dkMonth.m !== m - 1;
-  _dkMonth = { y, m: m - 1 };
-  if (turn || !document.querySelector('#screen-calendar .dk-head')) _dkCalendar();
+  if (!_dkBlock(y, m - 1)) _dkCalendar();
+  if (!near) _dkShowMonth(y, m - 1);
+  document.querySelector(`#calScroll .cal-day[data-ds="${ds}"]`)?.scrollIntoView({ block: 'nearest' });
   openDay(ds);
 }
+window.addEventListener('resize', () => {
+  if (DK.matches && _dkActive('calendar') && _dkMonth) _dkShowMonth(_dkMonth.y, _dkMonth.m);
+});
 
 // ── One day, in words and times ──────────────────────────────────
 const DK_LEAVE = { AL: 'Annual Leave', VTO: 'Voluntary Time Off', SICK: 'Sick Leave', UL: 'Unpaid Leave', PL: 'Parental Leave', FML: 'Family Leave', SWAP: 'Off (swap)' };
