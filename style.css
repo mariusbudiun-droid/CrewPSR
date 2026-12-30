@@ -1496,14 +1496,12 @@ body.marius-mode .topbar-logo span {
 .marius-tile-sub { font-size: 12px; color: var(--text3); margin-top: 2px; line-height: 1.4; }
 
 /* Announcements in the day detail (Marius mode) */
-.ann-card { border-left: 3px solid var(--yellow); }
-.ann-title { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 8px; }
 .ann-row {
   position: relative; overflow: hidden;
   display: flex; align-items: center; gap: 12px;
   width: 100%; min-height: 52px; padding: 8px 14px 8px 8px; margin-top: 8px;
   border: 1.5px solid var(--border); border-radius: 12px;
-  background: transparent; color: var(--text);
+  background: var(--surface); color: var(--text);
   font-family: 'Outfit', sans-serif; text-align: left; cursor: pointer;
 }
 .ann-row.on { border-color: var(--blue); background: var(--blue-lt); }

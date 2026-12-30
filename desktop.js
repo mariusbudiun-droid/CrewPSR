@@ -139,7 +139,6 @@ function _dkMarkDay() {
   cell.classList.add('dk-sel');
 }
 function _dkClosePanels() {
-  annStop();
   document.getElementById('dayDetailScreen').style.display = 'none';
   document.getElementById('customFlightsScreen').style.display = 'none';
 }

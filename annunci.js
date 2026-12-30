@@ -7,13 +7,15 @@
 // readable only by the owner's account (supabase/annunci.sql). Each device
 // downloads them once, after a successful sync, and keeps them in IndexedDB.
 // Not in Cache Storage: app updates and "Check for updates" empty that.
-// Without Marius mode nothing here runs.
+// Without Marius mode nothing here runs, and neither does it on a computer.
 
 const ANN_DB = 'crewpsr_audio';
 const ANN_LANGS = { it: 'Italiano', en: 'Inglese', ro: 'Romeno', fr: 'Francese', es: 'Spagnolo', pl: 'Polacco' };
 // Airport → language offered on top of Italian and English.
 // New route: add it here (the language must exist in ANN_LANGS).
 const ANN_ROUTES = { OTP: 'ro', CRL: 'fr', VLC: 'es', KRK: 'pl', WRO: 'pl' };
+
+const _annOn = () => !!APP.mariusMode && !matchMedia('(hover:hover) and (pointer:fine)').matches;
 
 const _annClips = {};      // lang → { hash, url }, ready in memory so play() starts inside the tap
 let _annLoaded = null;     // promise: IndexedDB → memory, once
@@ -45,10 +47,17 @@ function annForDay(ds) {
 
 // ── Section in the day detail ────────────────────────────────────
 function annSectionHtml(ds) {
-  const list = APP.mariusMode ? annForDay(ds) : [];
+  const list = _annOn() ? annForDay(ds) : [];
   if (_annPlaying && !list.some(x => x.lang === _annPlaying)) annStop();
   if (!list.length) return '';
-  return `<div class="dd-card ann-card" id="annCard" data-ds="${ds}">${_annInner(list)}</div>`;
+  // Closed like "Swap available"; stays open only while something is playing.
+  return _ddCollapsible('Annunci', `<span id="annCount">${_annCount(list)}</span>`,
+    `<div id="annCard" data-ds="${ds}">${_annInner(list)}</div>`, !!_annPlaying);
+}
+
+// Next to the title: what is playing, visible also with the menu closed.
+function _annCount(list) {
+  return _annPlaying ? `${ANN_LANGS[_annPlaying]} ${_annLeft()}` : `${list.length} lingue`;
 }
 
 function _annInner(list) {
@@ -59,7 +68,6 @@ function _annInner(list) {
     : !msActive() ? 'Accedi a Marius mode per scaricare gli audio.'
     : 'Audio non ancora su questo dispositivo: apri l\'app una volta con internet.';
   return `
-    <div class="ann-title">Annunci · Gratta e Vinci</div>
     ${list.map(({ lang, where }) => {
       const on = _annPlaying === lang;
       return `<button class="ann-row${on ? ' on' : ''}" data-lang="${lang}" onclick="annToggle('${lang}')"
@@ -76,7 +84,10 @@ function _annInner(list) {
 
 function _annRedraw() {
   const card = document.getElementById('annCard');
-  if (card) card.innerHTML = _annInner(annForDay(card.dataset.ds));
+  if (!card) return;
+  const list = annForDay(card.dataset.ds);
+  card.innerHTML = _annInner(list);
+  document.getElementById('annCount').textContent = _annCount(list);
 }
 
 function _annLeft() {
@@ -88,6 +99,7 @@ function _annTick() {
   const row = _annPlaying && document.querySelector(`#annCard .ann-row[data-lang="${_annPlaying}"]`);
   if (!row || !_annAudio.duration) return;
   row.querySelector('.ann-side').textContent = _annLeft();
+  document.getElementById('annCount').textContent = _annCount([]);
   row.querySelector('.ann-bar').style.width = (100 * _annAudio.currentTime / _annAudio.duration) + '%';
 }
 
@@ -162,7 +174,7 @@ async function annWipe() {
 
 // ── Download: called after every successful sync ─────────────────
 function annSync() {
-  if (_annChecked || _annBusy || !msActive()) return;
+  if (_annChecked || _annBusy || !_annOn() || !msActive()) return;
   const run = async () => {
     await _annLoad();
     const remote = await _msRpc('ann_list'); // [{ lang, hash }]
@@ -186,5 +198,5 @@ function annSync() {
 
 // From the device first, so everything is ready offline.
 window.addEventListener('DOMContentLoaded', () => {
-  if (APP.mariusMode) _annLoad().catch(e => console.warn('[annunci]', e));
+  if (_annOn()) _annLoad().catch(e => console.warn('[annunci]', e));
 });
