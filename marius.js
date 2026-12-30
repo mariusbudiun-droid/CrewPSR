@@ -16,8 +16,7 @@
 //   conflict resolution, "no flights" marking, and code export.
 //
 // Extension points left open for later admin features: renderMariusPanel()
-// is a simple tile list — diagnostics and in-app user approval each become
-// one more tile + one more render function. Approve users is live (v1.21.0).
+// is a simple tile list: a new tool is one more tile + one more render function.
 
 // How many logo taps unlock the password prompt, and the time window.
 const MARIUS_TAP_COUNT  = 3;
@@ -123,14 +122,6 @@ function openMariusPanel() {
       <div style="flex:1">
         <div class="marius-tile-title">Copy backup</div>
         <div class="marius-tile-sub" id="mariusBackupSub">Copia tutti i dati dell'app, per reinstallarla senza perdere nulla</div>
-      </div>
-    </div>
-
-    <div class="marius-tile marius-tile-muted">
-      <div class="marius-tile-icon">🩺</div>
-      <div style="flex:1">
-        <div class="marius-tile-title">Diagnostics</div>
-        <div class="marius-tile-sub">Coming soon</div>
       </div>
     </div>
 
