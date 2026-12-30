@@ -3,11 +3,11 @@
 // ══════════════════════════════════════════════════════════════
 //
 // A maintenance panel only the app owner sees. Unlocked by tapping the
-// CrewPSR logo 3 times, then entering the admin password. The unlocked
-// flag lives in localStorage (APP.mariusMode) so it persists, but it
-// grants NOTHING on the server — everything here is local tooling that
-// helps Marius prepare updates that are then shipped to everyone the
-// normal way (new app version on GitHub/Vercel).
+// CrewPSR logo 3 times (also on the setup screen), then logging in with the
+// owner's account (marius-sync.js), which also syncs the roster between
+// devices. The unlocked flag lives in localStorage (APP.mariusMode) so it
+// persists offline. The other tools here are local and help Marius prepare
+// updates that are then shipped to everyone the normal way.
 //
 // Part 1 (this file): unlock + distinct admin UI + Schedule Builder's
 //   data layer: import colleagues' rosters to ACCUMULATE flight data into
@@ -18,8 +18,6 @@
 // Extension points left open for later admin features: renderMariusPanel()
 // is a simple tile list — diagnostics and in-app user approval each become
 // one more tile + one more render function. Approve users is live (v1.21.0).
-
-const MARIUS_PWD = 'Marius87';
 
 // How many logo taps unlock the password prompt, and the time window.
 const MARIUS_TAP_COUNT  = 3;
@@ -43,56 +41,8 @@ function mariusLogoTap() {
 
   if (_mariusTaps.length >= MARIUS_TAP_COUNT) {
     _mariusTaps = [];
-    _promptMariusPassword();
+    openMariusLogin(); // marius-sync.js
   }
-}
-
-function _promptMariusPassword() {
-  const title = document.getElementById('settingModalTitle');
-  const body  = document.getElementById('settingModalBody');
-  if (!title || !body) return;
-
-  title.textContent = '🔧 Marius mode';
-  body.innerHTML = `
-    <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">
-      Enter the admin password to unlock maintenance tools.
-    </div>
-    <input type="password" id="mariusPwdInput" placeholder="Password"
-           style="width:100%;box-sizing:border-box;margin-bottom:12px;text-align:center;
-                  font-size:16px;letter-spacing:2px"
-           onkeydown="if(event.key==='Enter') mariusCheckPassword()">
-    <div id="mariusPwdErr" style="display:none;color:var(--red);font-size:13px;
-         text-align:center;margin-bottom:10px">Wrong password</div>
-    <button class="btn" onclick="mariusCheckPassword()">Unlock</button>
-    <button class="btn secondary" style="margin-top:8px"
-            onclick="closeModal('settingModal')">Cancel</button>
-  `;
-  document.getElementById('settingModal').classList.add('open');
-  setTimeout(() => document.getElementById('mariusPwdInput')?.focus(), 150);
-}
-
-function mariusCheckPassword() {
-  const input = document.getElementById('mariusPwdInput');
-  if (!input) return;
-  if (input.value !== MARIUS_PWD) {
-    const err = document.getElementById('mariusPwdErr');
-    if (err) err.style.display = 'block';
-    input.value = '';
-    input.focus();
-    return;
-  }
-  APP.mariusMode = true;
-  save();
-  applyMariusChrome();
-  openMariusPanel();
-}
-
-function exitMariusMode() {
-  if (!confirm('Exit Marius mode? You can re-enable it by tapping the logo 3 times.')) return;
-  APP.mariusMode = false;
-  save();
-  applyMariusChrome();
-  closeModal('settingModal');
 }
 
 // ── Visual chrome: amber accent + badge while in Marius mode ─────
@@ -132,9 +82,10 @@ function openMariusPanel() {
   title.textContent = '🔧 Marius mode';
   body.innerHTML = `
     <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:16px">
-      Owner tools. Everything here is local to this phone until you export
-      and ship it to everyone.
+      Owner tools. Schedule Builder and Stipendio stay on this device only.
     </div>
+
+    <div class="marius-tile" id="msTile" style="display:block;cursor:default">${_msTileInner()}</div>
 
     <div class="marius-tile" onclick="openScheduleBuilder()">
       <div class="marius-tile-icon">🗓️</div>
@@ -183,9 +134,12 @@ function openMariusPanel() {
       <div style="color:var(--text3)">›</div>
     </div>
 
-    <button class="btn secondary" style="margin-top:16px" onclick="exitMariusMode()">
-      Exit Marius mode
+    <button class="btn secondary" style="margin-top:16px" onclick="msLogout(false)">
+      Esci da Marius mode
     </button>
+    ${_ms ? `<button class="btn secondary" style="margin-top:8px;color:var(--red)" onclick="msLogout(true)">
+      Esci e cancella i voli da questo dispositivo
+    </button>` : ''}
   `;
   document.getElementById('settingModal').classList.add('open');
   _mariusUpdatePendingCount();
@@ -329,6 +283,7 @@ function restoreBackup() {
   }
   if (!data || typeof data !== 'object') { show('This is not a CrewPSR backup (or it is incomplete).'); return; }
   if (!data.roster) { show('This backup has no roster in it.'); return; }
+  delete data.msyncUid; // old data: ask before mixing it with the synced account
   localStorage.setItem('crewpsr_v1', JSON.stringify(data));
   location.reload();
 }
@@ -339,8 +294,6 @@ function initMariusMode() {
 }
 
 window.mariusLogoTap     = mariusLogoTap;
-window.mariusCheckPassword = mariusCheckPassword;
-window.exitMariusMode    = exitMariusMode;
 window.openMariusPanel   = openMariusPanel;
 window.initMariusMode    = initMariusMode;
 window.openApproveUsers  = openApproveUsers;
