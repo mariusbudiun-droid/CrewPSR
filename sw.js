@@ -17,7 +17,7 @@
 //   - Online users get the new version on next page load after we publish.
 //   - No manual "Check for updates" tap needed (kept for backward compatibility).
 
-const APP_VERSION = '1.23.1';
+const APP_VERSION = '1.24.0';
 const CACHE = `crewpsr-v${APP_VERSION}`;
 
 const ASSETS = [
@@ -51,6 +51,8 @@ const ASSETS = [
   '/desktop.js',
   '/icon-192.png',
   '/icon-512.png',
+  '/app-icon-192.png',
+  '/app-icon-512.png',
 ];
 
 // ── Install: precache everything ─────────────────────────────────
