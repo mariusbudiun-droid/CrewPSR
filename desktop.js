@@ -26,6 +26,7 @@ const DK_ICONS = {
   settings:   '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   info:       '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800v.2"/>',
   more:       '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.600"/>',
+  update:     '<path d="M20 11.5a8 8 0 1 0-2.300 6.100"/><path d="M20.500 5.500v6h-6"/>',
   install:    '<rect x="3" y="4.500" width="18" height="12" rx="2"/><path d="M8.500 20h7M12 7.500v5.500M9.500 10.800 12 13.200l2.500-2.400"/>',
 };
 const _dkIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DK_ICONS[id]}</svg>`;
@@ -65,6 +66,36 @@ function _dkSidebar(on) {
     b.onclick = dkInstall;
     more.after(b);
   }
+  if (_dkNew) _dkUpdateButton();
+}
+
+// ── Updates ──────────────────────────────────────────────────────
+// index.html reloads into a new version once the page is hidden. A window on
+// a computer can stay visible for days, so: look for a new version whenever
+// the window gets the focus, and offer a button instead of waiting.
+let _dkNew = '';
+let _dkLooked = Date.now();
+function _dkUpdateButton() {
+  if (document.getElementById('dkUpdate')) return;
+  const b = document.createElement('button');
+  b.className = 'nav-btn dk-link';
+  b.id = 'dkUpdate';
+  b.title = 'Update CrewPSR';
+  b.innerHTML = `<span class="nav-icon">${_dkIcon('update')}</span><span class="nav-label">Update now</span>`;
+  b.onclick = () => location.reload();
+  document.getElementById('nav-home').before(b);
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type !== 'NEW_VERSION' || e.data.version === APP_VERSION) return;
+    _dkNew = e.data.version;
+    if (DK.matches) _dkUpdateButton();
+  });
+  window.addEventListener('focus', () => {
+    if (!DK.matches || Date.now() - _dkLooked < 60000) return;
+    _dkLooked = Date.now();
+    navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
+  });
 }
 
 // ── Install on the computer ──────────────────────────────────────
