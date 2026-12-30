@@ -19,7 +19,7 @@
 
 <!-- ══ SETUP ══ -->
 <div class="setup-screen" id="setupScreen">
-  <div class="setup-logo">Crew<span>PSR</span></div>
+  <div class="setup-logo" onclick="mariusLogoTap && mariusLogoTap()">Crew<span>PSR</span></div>
   <p class="setup-tagline">Pescara cabin crew companion.<br>Let's set up your profile.</p>
 
   <div class="setup-form">
@@ -751,6 +751,7 @@
 <script src="announce.js"></script>
 <script src="push.js"></script>
 <script src="calendar-feed.js"></script>
+<script src="marius-sync.js"></script>
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
