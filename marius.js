@@ -109,6 +109,15 @@ function openMariusPanel() {
       <div style="color:var(--text3)">›</div>
     </div>
 
+    ${_annOn() ? `<div class="marius-tile" onclick="openAnnunci()">
+      <div class="marius-tile-icon">📢</div>
+      <div style="flex:1">
+        <div class="marius-tile-title">Annunci</div>
+        <div class="marius-tile-sub">Gratta e Vinci in tutte le lingue</div>
+      </div>
+      <div style="color:var(--text3)">›</div>
+    </div>` : ''}
+
     <div class="marius-tile" onclick="copyBackup(this)">
       <div class="marius-tile-icon">💾</div>
       <div style="flex:1">
