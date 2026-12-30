@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════
    DESKTOP LAYOUT — computers only
-   Loaded with media="(min-width:1000px) and (hover:hover) and (pointer:fine)"
+   Loaded with media="(min-width:760px) and (hover:hover) and (pointer:fine)"
    (see index.html), so phones and tablets never apply any of this.
    desktop.js uses the same query and builds Home, calendar and schedule.
 
@@ -36,7 +36,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-
   grid-template: auto minmax(0, 1fr) / var(--dk-side) minmax(0, 1fr);
 }
 #mainApp .topbar {
-  grid-area: 1 / 1; display: grid; grid-template-columns: auto 1fr; align-items: center; row-gap: 2px;
+  grid-area: 1 / 1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px;
   padding: 18px 20px 14px; background: none; border: none; box-shadow: none;
 }
 #mainApp .topbar-logo { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
@@ -85,6 +85,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--text); outline-
 #screen-schedule > div:first-child, #screen-settings > div:first-child, #screen-info > div:first-child,
 #screen-more > div:first-child, #crewContent > div:first-child { padding-top: 0 !important; }
 .dk-head { display: flex; align-items: center; gap: 16px; }
+.dk-head h1 { white-space: nowrap; }
 .dk-head h1 span { color: var(--text2); font-weight: 400; }
 .dk-spacer { flex: 1; }
 
@@ -170,7 +171,7 @@ input[type=checkbox] { accent-color: var(--blue); }
 #dkHome .dk-time.act { color: var(--green); }
 .dk-fl small { font-size: 12px; color: var(--text2); }
 .dk-hint { font-size: 13px; color: var(--text2); margin: 4px 26px 18px; }
-.dk-none { flex: 1; min-height: 160px; display: grid; place-items: center; font-size: 16px; color: var(--text2); }
+.dk-none { flex: 1; min-height: 112px; display: grid; place-items: center; font-size: 16px; color: var(--text2); }
 
 /* ── Calendar: the month fills the window, the day is always open beside it ── */
 #mainApp #screen-calendar { padding: 0; margin-right: calc(var(--dk-panel) + var(--dk-gap)); border-radius: 8px 0 0 8px; border-right: none; }
@@ -182,6 +183,8 @@ input[type=checkbox] { accent-color: var(--blue); }
 #screen-calendar .cal-dow-row { padding: 0 0 6px; }
 #screen-calendar .cal-dow { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: left; padding: 0 10px; color: var(--text2); }
 #screen-calendar .cal-grid-inner { flex: 1; min-height: 0; grid-auto-rows: minmax(62px, 1fr); gap: 5px; padding: 0; }
+#screen-calendar .cal-grid-inner, #screen-calendar .cal-dow-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#screen-calendar .cal-day > * { min-width: 0; max-width: 100%; }
 #screen-calendar .cal-day {
   aspect-ratio: auto; min-height: 0; border-radius: 6px; padding: 8px 10px; gap: 0;
   display: grid; grid-template: auto 1fr / 1fr auto; justify-items: start; align-items: start; transition: none;
@@ -296,13 +299,45 @@ input[type=checkbox] { accent-color: var(--blue); }
 }
 .pin-key { border-radius: 6px; font-weight: 400; aspect-ratio: 1.5; }
 
-/* ── Small windows ── */
-@media (max-width: 1279px) {
-  :root { --dk-side: 200px; --dk-panel: 324px; }
-  .dk-cols { grid-template-columns: minmax(0, 1fr) 262px; }
-  .dk-figs { gap: 26px; }
-  #mainApp .screen:not(#screen-calendar) { padding: 20px 22px; }
+@media (max-width: 1439px) {
   .dk-hours { display: none; }
+  /* narrow cells: the time goes under the number */
+  #screen-calendar .cal-day { grid-template: auto auto 1fr / 1fr; padding: 6px 8px; }
+  #screen-calendar .dk-t { grid-area: 2 / 1; line-height: 16px; }
+  #screen-calendar .cal-sub { grid-area: 3 / 1; font-size: 13px; }
+}
+
+/* ── Smaller windows (Windows at 125% makes a laptop screen "smaller" too) ── */
+@media (max-width: 1279px) {
+  :root { --dk-side: 196px; --dk-panel: 296px; }
+  #mainApp .screen:not(#screen-calendar) { padding: 20px 22px; }
+  .dk-cols { grid-template-columns: minmax(0, 1fr) 250px; }
+  .dk-figs { gap: 12px 26px; }
   .dk-tile { padding: 9px 10px 11px; }
   .dk-week td, .dk-week th { padding-left: 10px; padding-right: 10px; }
+  #mainApp .topbar { padding: 18px 10px 14px 18px; }
+  #mariusBadge { font-size: 8px; padding: 4px 6px; }
+  #screen-calendar .cal-topbar { padding: 0 16px; gap: 10px; }
+  #screen-calendar .dk-head h1 { font-size: 21px !important; }
+  #screen-calendar .dk-tool, #screen-calendar .dk-seg button { padding: 0 11px !important; }
+  #screen-calendar .cal-scroll { padding: 0 16px 16px; }
+  #screen-calendar .cal-dow { padding: 0 8px; }
+  #dayDetailScreen .dd-header { padding: 0 14px; }
+  #dayDetailScreen .dd-body { padding: 4px 14px 12px; }
+  #dayDetailScreen .dd-date { font-size: 18px; }
+  #dayDetailScreen .dd-actions { padding: 12px 14px 16px; }
+}
+/* Narrower still: the sidebar becomes a strip of icons */
+@media (max-width: 979px) {
+  :root { --dk-side: 60px; --dk-panel: 270px; }
+  #mainApp .nav-label, #mainApp .topbar-info, #mainApp #mariusBadge { display: none; }
+  #mainApp .topbar { padding: 16px 0 12px; display: block; text-align: center; }
+  #mainApp .topbar-logo { font-size: 12px; letter-spacing: 0; }
+  #mainApp .nav-btn { justify-content: center; padding: 0; }
+  .dk-cols { grid-template-columns: minmax(0, 1fr); }
+  .dk-week-strip { gap: 5px; }
+  #screen-calendar .cal-topbar { gap: 7px; }
+  #screen-calendar .dk-tool, #screen-calendar .dk-seg button { padding: 0 9px !important; }
+  #statsContent { grid-template-columns: minmax(0, 1fr); }
+  #mainApp #screen-swap.active { grid-template-columns: 250px minmax(0, 1fr); }
 }
