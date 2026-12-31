@@ -34,6 +34,26 @@ function fold(line) {
   return out.join('\r\n ');
 }
 
+// The Watch calendar complication drops an event shortly after it STARTS and shows
+// the next one, so a "PSR arr 13:25" event lasting the whole flight was never
+// visible in the air. In the subscribed calendars (k=early|late) each phase is
+// therefore a short event at the moment it happens: until landing, the landing is
+// the next event. The feed without k keeps the long phases (Scriptable widget).
+const MOMENT = 10 * 60000; // also CALFEED_DEP_HOLD: "dep" phases end at dep + 10 min
+export function toMoment(e) {
+  const m = String(e.uid || '').match(/^\d{4}-\d{2}-\d{2}-(report|\d+-(dep|arr))$/);
+  if (!m || e.allDay) return e;
+  const from = new Date(e.start).getTime(), to = new Date(e.end).getTime();
+  if (isNaN(from) || isNaN(to)) return e;
+  const at = m[2] === 'dep' ? Math.max(from, to - MOMENT) : to;
+  return {
+    ...e,
+    start: new Date(at).toISOString(),
+    end: new Date(at + MOMENT).toISOString(),
+    title: e.fno ? `${e.title} · ${e.fno}` : e.title,
+  };
+}
+
 export function buildIcs(events, updatedAt, kind = '') {
   const calName = kind === 'early' ? 'CrewPSR Early' : kind === 'late' ? 'CrewPSR Late' : 'CrewPSR ✈️';
   const stamp = icsUtc(updatedAt || new Date().toISOString());
@@ -49,8 +69,9 @@ export function buildIcs(events, updatedAt, kind = '') {
     'X-PUBLISHED-TTL:PT1H',
   ];
   const ymd = s => (/^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.replace(/-/g, '') : null);
-  for (const e of events || []) {
-    if (!e.uid || (kind && e.cat !== kind)) continue;
+  for (const raw of events || []) {
+    if (!raw.uid || (kind && raw.cat !== kind)) continue;
+    const e = kind ? toMoment(raw) : raw;
     let when;
     if (e.allDay) {
       const d = ymd(e.date), d2 = ymd(e.endDate);
