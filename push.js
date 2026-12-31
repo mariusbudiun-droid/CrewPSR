@@ -170,6 +170,7 @@ function getDutyTimeline(ds) {
       idx,
       from: f.from, to: f.to,
       route: `${f.from}-${f.to}`,
+      flightNum: f.flightNum || '',
       dep: _minsToHm(dep),
       depEst: f.dep,
       depIsActual: isAct('dep'),

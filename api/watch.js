@@ -80,6 +80,7 @@ export function buildSteps(events) {
     const flights = day.flights.filter(f => f && f.dep && f.arr);
     if (!flights.length) continue;
     const route = f => f.dep.title.split(' ')[0];
+    const fno = f => String(f.dep.fno || '').trim().slice(0, 10); // "FR983", "DH FR985"
     // Before report: where the day goes, "CRL-STN" for PSR-CRL-PSR-STN-PSR
     const places = flights.map(f => route(f).split('-')[1]).filter(to => to !== 'PSR').join('-');
     if (day.report) {
@@ -92,8 +93,8 @@ export function buildSteps(events) {
       if (prevArr && depAt <= prevArr) depAt = new Date(+prevArr + TURNAROUND);
       const arrAt = new Date(f.arr.end);
       const act = /Landing ACT/.test(f.arr.note || '');
-      steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: depAt, title: route(f), time: firstTime(f.dep.title) });
-      steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST',
+      steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: depAt, title: route(f), fno: fno(f), time: firstTime(f.dep.title) });
+      steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), fno: fno(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST',
         est: (String(f.arr.note || '').match(/\(EST (\d{1,2}:\d{2})\)/) || [])[1] || '' });
       prevArr = arrAt;
     });
@@ -160,6 +161,8 @@ export function buildWatch(events, updatedAt, now = new Date()) {
     title = `${s.title} · End`;
     value = s.end;
   }
+  // Flight number in the small top line: next flight on the ground, current one in the air
+  if (s.fno) title = `${s.fno} · ${title}`;
   return { title, value, next, phase, time: value, ...look };
 }
 
