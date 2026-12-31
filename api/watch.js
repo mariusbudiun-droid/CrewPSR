@@ -112,7 +112,7 @@ export function buildSteps(events) {
   return { steps, leaves };
 }
 
-export function buildWatch(events, updatedAt, now = new Date()) {
+function buildFields(events, updatedAt, now) {
   const { steps, leaves } = buildSteps(events);
   const today = romeDs(now);
   const i = steps.findIndex(s => s.until > now);
@@ -170,7 +170,19 @@ export function buildWatch(events, updatedAt, now = new Date()) {
   }
   // Flight number in the small top line: next flight on the ground, current one in the air
   if (s.fno) title = `${s.fno} · ${title}`;
-  return { title, value, next, phase, time: value, ...look };
+  const line = s.kind === 'DEP' || s.kind === 'ARR' ? [s.fno, s.title.split('-')[1], s.time].filter(Boolean).join(' ') : '';
+  return { title, value, next, phase, time: value, ...look, line };
+}
+
+// `text` and `line` are for apps that show a single field (Complicator): the same
+// three lines in one string, and a one-line version ("FR2323 BGY 07:25").
+export function buildWatch(events, updatedAt, now = new Date()) {
+  const w = buildFields(events, updatedAt, now);
+  return {
+    ...w,
+    text: [w.title, w.value, w.next].filter(Boolean).join('\n'),
+    line: w.line || (w.title === 'Today' || w.title === 'Next duty' ? `${w.value} ${w.next}` : `${w.title.split(' · ').pop()} ${w.value}`),
+  };
 }
 
 // How long the Watch may reuse this answer without asking again. In the air there
