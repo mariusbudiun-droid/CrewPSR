@@ -1,6 +1,8 @@
 let homeCurrentDay = 0;
 const HOMEDAYS = 7;
 let homeSwipeBound = false;
+// Show the live flight page (live.js) when there is one. Home opens on it.
+let homeLiveView = true;
 
 function renderHome() {
   const today = new Date();
@@ -11,13 +13,10 @@ function renderHome() {
   document.getElementById('topRoster').textContent = `Roster ${APP.roster}`;
 
   buildHomeSlides();
-  goToHomeDay(homeCurrentDay, false);
+  homeMove(false);
 
   if (!homeSwipeBound) {
-    addSwipeListener(document.getElementById('homeSlider'), dir => {
-      const next = homeCurrentDay + dir;
-      if (next >= 0 && next < HOMEDAYS) goToHomeDay(next);
-    });
+    addSwipeListener(document.getElementById('homeSlider'), homeSwipe);
     homeSwipeBound = true;
   }
 }
@@ -229,14 +228,38 @@ function checkoutHtml(ds, assign) {
 }
 
 function goToHomeDay(idx, animate = true) {
-  idx = Math.max(0, Math.min(HOMEDAYS - 1, idx));
-  homeCurrentDay = idx;
+  homeCurrentDay = Math.max(0, Math.min(HOMEDAYS - 1, idx));
+  homeLiveView = false;
+  homeMove(animate);
+}
 
+function goToHomeLive() {
+  homeCurrentDay = 0;
+  homeLiveView = true;
+  homeMove(true);
+}
+
+// One page forward (1) or back (-1): [live flight,] today, tomorrow, ...
+function homeSwipe(dir) {
+  const live = !!document.getElementById('liveFlight');
+  if (live && homeLiveView) {
+    if (dir > 0) goToHomeDay(0);
+    return;
+  }
+  if (live && homeCurrentDay === 0 && dir < 0) return goToHomeLive();
+  const next = homeCurrentDay + dir;
+  if (next >= 0 && next < HOMEDAYS) goToHomeDay(next);
+}
+
+function homeMove(animate) {
   const slides = document.getElementById('homeSlides');
   if (!slides) return;
 
+  const live = !!document.getElementById('liveFlight');
+  const pos = !live ? homeCurrentDay : homeLiveView ? 0 : homeCurrentDay + 1;
+
   if (!animate) slides.style.transition = 'none';
-  slides.style.transform = `translateX(-${idx * 100}%)`;
+  slides.style.transform = `translateX(-${pos * 100}%)`;
 
   if (!animate) {
     requestAnimationFrame(() => {
@@ -247,7 +270,7 @@ function goToHomeDay(idx, animate = true) {
   }
 
   document.querySelectorAll('.home-dot').forEach((d, i) => {
-    d.classList.toggle('active', i === idx);
+    d.classList.toggle('active', i === pos);
   });
 }
 
