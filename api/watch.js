@@ -100,7 +100,7 @@ export function buildSteps(events) {
       const shownFrom = prevArr || (day.report ? new Date(day.report.end) : new Date(0));
       const flip = new Date(Math.min(depAt, Math.max(depAt - FLIGHT_EARLY, +shownFrom + DEP_MIN)));
       const act = /Landing ACT/.test(f.arr.note || '');
-      steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: flip, title: route(f), fno: fno(f), time: firstTime(f.dep.title) });
+      steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: flip, title: route(f), fno: fno(f), time: firstTime(f.dep.title), arr: firstTime(f.arr.title) });
       steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), fno: fno(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST',
         dep: firstTime(f.dep.title) });
       prevArr = arrAt;
@@ -170,18 +170,26 @@ function buildFields(events, updatedAt, now) {
   }
   // Flight number in the small top line: next flight on the ground, current one in the air
   if (s.fno) title = `${s.fno} · ${title}`;
-  const line = s.kind === 'DEP' || s.kind === 'ARR' ? [s.fno, s.title.split('-')[1], s.time].filter(Boolean).join(' ') : '';
-  return { title, value, next, phase, time: value, ...look, line };
+  // Same line before and during the flight: "BGY 06:15-07:25"
+  const flying = s.kind === 'DEP' || s.kind === 'ARR';
+  const line = flying ? `${s.title.split('-')[1]} ${s.dep || s.time}-${s.arr || s.time}` : '';
+  return { title, value, next, phase, time: value, ...look, line, num: flying ? s.fno.replace(/\D/g, '') : '' };
 }
 
-// `text` and `line` are for apps that show a single field (Complicator): the same
-// three lines in one string, and a one-line version ("FR2323 BGY 07:25").
+// For an app that shows one short line per complication (Complicator, about 15
+// characters): `line` for the rectangular one, `num` for a round one next to it.
+//   in flight "BGY 06:15-07:25" + "2323", free day "OFF 1/1 05:30" + "REP"
 export function buildWatch(events, updatedAt, now = new Date()) {
-  const w = buildFields(events, updatedAt, now);
+  const { line, num, ...w } = buildFields(events, updatedAt, now);
+  const date = (w.next.match(/^(\d{2})\/(\d{2}) /) || []).slice(1).map(Number).join('/');
+  const at = (w.next.match(/\d{1,2}:\d{2}$/) || [''])[0];
+  const early = w.title === 'Today' || w.title === 'Next duty';
   return {
     ...w,
-    text: [w.title, w.value, w.next].filter(Boolean).join('\n'),
-    line: w.line || (w.title === 'Today' || w.title === 'Next duty' ? `${w.value} ${w.next}` : `${w.title.split(' · ').pop()} ${w.value}`),
+    line: line || (early ? [w.value, w.value.length < 6 ? date : '', at].filter(Boolean).join(' ')
+      : w.phase === 'OFF' ? w.value
+      : `${{ REP: 'Report', OUT: 'Checkout' }[w.phase] || w.phase}${/· End$/.test(w.title) ? ' end' : ''} ${w.value}`),
+    num: num || w.phase,
   };
 }
 
