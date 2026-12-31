@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-// LIVE FLIGHT PAGE (Marius mode, phone only)
+// LIVE FLIGHT PAGE (phone only)
 // ══════════════════════════════════════════════════════════════
 //
 // Around a flight duty, from 3h before the first departure (when the small
@@ -9,7 +9,8 @@
 // home.js owns the position (homeLiveView), push.js calls renderLiveFlight()
 // every time the flight card is refreshed.
 
-const _liveOn = () => !!APP.mariusMode && !matchMedia('(hover:hover) and (pointer:fine)').matches;
+// The PC layout has its own Home (desktop.js)
+const _liveOn = () => !matchMedia('(hover:hover) and (pointer:fine)').matches;
 
 // The flight to show now, or null outside a flight duty. Checkout is 30 min
 // after the last landing (the later of roster and ACT time).
