@@ -170,10 +170,12 @@ export function buildWatch(events, updatedAt, now = new Date()) {
 // is no internet: an answer that is still "fresh" can be shown from the device's
 // own HTTP cache, while `no-store` left Complica with nothing but "Error".
 // From 30 min before a departure the answer lasts until 10 min after landing;
-// at any other time less than Complica's 15 min refresh, so nothing is delayed.
+// One hour when nothing changes for the next 3 hours (free time, long standby).
+// At any other time less than Complica's 15 min refresh, so nothing is delayed.
 const KEEP_FROM = 30 * MIN;
 const KEEP_AFTER = 10 * MIN;
 const KEEP_SHORT = 10 * MIN;
+const KEEP_IDLE = 60 * MIN;
 export function keepSeconds(events, now = new Date()) {
   const { steps } = buildSteps(events);
   const i = steps.findIndex(s => s.until > now);
@@ -181,6 +183,7 @@ export function keepSeconds(events, now = new Date()) {
   let ms = KEEP_SHORT;
   if (s && s.kind === 'ARR') ms = s.until - now + KEEP_AFTER;
   else if (s && s.kind === 'DEP' && s.until - now <= KEEP_FROM && steps[i + 1]?.kind === 'ARR') ms = steps[i + 1].until - now + KEEP_AFTER;
+  else if (s && (s.from && now < s.from ? s.from : s.until) - now > 3 * 60 * MIN) ms = KEEP_IDLE;
   return Math.round(Math.max(KEEP_SHORT, Math.min(ms, 8 * 60 * MIN)) / 1000);
 }
 
