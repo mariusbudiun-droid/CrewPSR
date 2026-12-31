@@ -465,6 +465,7 @@ function renderFlightCountdown() {
   const el = document.getElementById('flightCountdown');
   if (!el) return;
   const cur = _findCurrentFlight();
+  if (typeof renderLiveFlight === 'function') renderLiveFlight(cur);
   if (!cur) { el.style.display = 'none'; el.innerHTML = ''; return; }
 
   const { ds, f, state } = cur;
