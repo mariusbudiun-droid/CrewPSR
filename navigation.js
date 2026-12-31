@@ -17,7 +17,6 @@ function nav(id) {
 
   if (id === 'home' && typeof renderHome === 'function') {
     homeCurrentDay = 0;
-    homeLiveView = false;
     renderHome();
   }
 

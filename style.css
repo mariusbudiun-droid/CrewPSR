@@ -1762,9 +1762,9 @@ html:not([data-mode="dark"]):not([data-mode="system"]):not([data-theme="dark"]):
   html[data-theme="system"] body::before { display: block; }
 }
 
-/* ══ LIVE FLIGHT PAGE (live.js, Marius mode) ══════════════════ */
-#flightCountdown.live-card { max-height: 320px; overflow: hidden; transition: max-height .3s ease, opacity .2s ease, margin .3s ease; }
-#flightCountdown.live-card.live-away { max-height: 0; opacity: 0; margin-bottom: 0 !important; pointer-events: none; }
+/* ══ LIVE FLIGHT VIEW (live.js, Marius mode) ══════════════════ */
+#flightCountdown.live-away { display: none !important; }
+#liveFlight { margin-bottom: 16px; }
 .live-hero { margin-bottom: 0; text-align: center; padding-top: 18px; padding-bottom: 18px; }
 .live-hero::before, .live-hero::after { display: none; }
 .live-hero svg { display: block; width: 100%; margin-top: 2px; overflow: visible; }

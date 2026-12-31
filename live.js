@@ -1,47 +1,31 @@
 // ══════════════════════════════════════════════════════════════
-// LIVE FLIGHT PAGE (Marius mode, phone only)
+// LIVE FLIGHT VIEW (Marius mode, phone only)
 // ══════════════════════════════════════════════════════════════
 //
 // While a flight is live (same window as the Home flight card: from 3h before
-// departure to 10 min after landing) Home gets an extra page right after
-// Today: swipe left to open it, swipe left again for tomorrow.
-// home.js owns the page position (homeLiveView), push.js calls
-// renderLiveFlight() every time the flight card is refreshed.
+// departure to 10 min after landing) the Today page on Home opens with the
+// live flight; the usual Today content follows below it. Swiping left is
+// tomorrow, as always. push.js calls renderLiveFlight() every time the
+// flight card is refreshed.
 
 const _liveOn = () => !!APP.mariusMode && !matchMedia('(hover:hover) and (pointer:fine)').matches;
 
 function renderLiveFlight(cur) {
-  const slides = document.getElementById('homeSlides');
-  const dots = document.getElementById('homeDots');
-  const card = document.getElementById('flightCountdown');
-  if (!slides || !slides.children.length) return;
+  const today = document.getElementById('homeSlides')?.children[0];
+  if (!today) return;
 
-  const on = _liveOn();
-  card.classList.toggle('live-card', on);
-  // Swiping on the flight card itself turns the page too
-  if (on) addSwipeListener(card, dir => { if (_liveOn()) homeSwipe(dir); });
+  const on = _liveOn() && !!cur;
+  // The live view repeats everything on the small flight card, so hide the card
+  document.getElementById('flightCountdown').classList.toggle('live-away', on);
 
-  let page = document.getElementById('liveFlight');
-  if (!on || !cur) {
-    if (page) { page.remove(); document.getElementById('liveDot')?.remove(); }
-    if (page || homeLiveView) { homeLiveView = false; homeMove(false); }
-    return;
+  let live = document.getElementById('liveFlight');
+  if (!on) { live?.remove(); return; }
+  if (!live) {
+    live = document.createElement('div');
+    live.id = 'liveFlight';
+    today.prepend(live);
   }
-  if (!page) {
-    page = document.createElement('div');
-    page.id = 'liveFlight';
-    page.style.cssText = 'overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:100%';
-    slides.insertBefore(page, slides.children[1]);
-    const dot = document.createElement('div');
-    dot.id = 'liveDot';
-    dot.className = 'home-dot';
-    dot.onclick = goToHomeLive;
-    dots.insertBefore(dot, dots.children[1]);
-    page.innerHTML = _liveHtml(cur);
-    homeMove(false);
-    return;
-  }
-  page.innerHTML = _liveHtml(cur);
+  live.innerHTML = _liveHtml(cur);
 }
 
 function _liveHtml({ ds, f, state }) {

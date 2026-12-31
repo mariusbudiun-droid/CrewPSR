@@ -1,7 +1,6 @@
 let homeCurrentDay = 0;
 const HOMEDAYS = 7;
 let homeSwipeBound = false;
-let homeLiveView = false;
 
 function renderHome() {
   const today = new Date();
@@ -12,10 +11,13 @@ function renderHome() {
   document.getElementById('topRoster').textContent = `Roster ${APP.roster}`;
 
   buildHomeSlides();
-  homeMove(false);
+  goToHomeDay(homeCurrentDay, false);
 
   if (!homeSwipeBound) {
-    addSwipeListener(document.getElementById('homeSlider'), homeSwipe);
+    addSwipeListener(document.getElementById('homeSlider'), dir => {
+      const next = homeCurrentDay + dir;
+      if (next >= 0 && next < HOMEDAYS) goToHomeDay(next);
+    });
     homeSwipeBound = true;
   }
 }
@@ -227,36 +229,14 @@ function checkoutHtml(ds, assign) {
 }
 
 function goToHomeDay(idx, animate = true) {
-  homeCurrentDay = Math.max(0, Math.min(HOMEDAYS - 1, idx));
-  homeLiveView = false;
-  homeMove(animate);
-}
+  idx = Math.max(0, Math.min(HOMEDAYS - 1, idx));
+  homeCurrentDay = idx;
 
-// Live flight page (live.js): only there during a flight, in Marius mode.
-function goToHomeLive() {
-  homeCurrentDay = 0;
-  homeLiveView = true;
-  homeMove(true);
-}
-
-// One page forward (1) or back (-1). The live page sits between today and tomorrow.
-function homeSwipe(dir) {
-  const live = !!document.getElementById('liveFlight');
-  if (homeLiveView) return goToHomeDay(dir > 0 ? 1 : 0);
-  if (live && (homeCurrentDay === 0 && dir > 0 || homeCurrentDay === 1 && dir < 0)) return goToHomeLive();
-  const next = homeCurrentDay + dir;
-  if (next >= 0 && next < HOMEDAYS) goToHomeDay(next);
-}
-
-function homeMove(animate) {
   const slides = document.getElementById('homeSlides');
   if (!slides) return;
 
-  const live = !!document.getElementById('liveFlight');
-  const pos = !live ? homeCurrentDay : homeLiveView ? 1 : homeCurrentDay + (homeCurrentDay > 0 ? 1 : 0);
-
   if (!animate) slides.style.transition = 'none';
-  slides.style.transform = `translateX(-${pos * 100}%)`;
+  slides.style.transform = `translateX(-${idx * 100}%)`;
 
   if (!animate) {
     requestAnimationFrame(() => {
@@ -267,10 +247,8 @@ function homeMove(animate) {
   }
 
   document.querySelectorAll('.home-dot').forEach((d, i) => {
-    d.classList.toggle('active', i === pos);
+    d.classList.toggle('active', i === idx);
   });
-  // The page repeats everything on the flight card, so the card steps aside
-  document.getElementById('flightCountdown')?.classList.toggle('live-away', live && homeLiveView);
 }
 
 function addSwipeListener(el, callback) {
