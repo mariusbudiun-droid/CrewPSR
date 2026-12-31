@@ -2,9 +2,10 @@
 // LIVE FLIGHT PAGE (Marius mode, phone only)
 // ══════════════════════════════════════════════════════════════
 //
-// During a flight duty, from report to checkout, Home gets an extra first page
+// Around a flight duty, from 3h before the first departure (when the small
+// flight card appears) to checkout, Home gets an extra first page
 // with only the flight, and opens on it. Swipe left for Today, again for
-// tomorrow. Before and after the duty Home is the usual one.
+// tomorrow. Before the report it counts down to the report.
 // home.js owns the position (homeLiveView), push.js calls renderLiveFlight()
 // every time the flight card is refreshed.
 
@@ -23,9 +24,9 @@ function _liveCurrent() {
     const last = tl.flights[tl.flights.length - 1];
     const early = ((_toMinsSafe(last.arrEst) - _toMinsSafe(last.arr) + 2160) % 1440) - 720;
     const checkout = last.arrAt.getTime() + (Math.max(0, early) + 30) * 60000;
-    if (now < tl.reportAt.getTime() || now >= checkout) continue;
+    if (now < tl.flights[0].depAt.getTime() - 3 * 3600000 || now >= checkout) continue;
     const f = tl.flights.find(x => now < x.arrAt.getTime() + 10 * 60000) || last;
-    const state = now < f.depAt.getTime() ? 'next' : now < f.arrAt.getTime() ? 'air' : 'landed';
+    const state = now < tl.reportAt.getTime() ? 'report' : now < f.depAt.getTime() ? 'next' : now < f.arrAt.getTime() ? 'air' : 'landed';
     return { ds, f, state };
   }
   return null;
@@ -69,10 +70,11 @@ function renderLiveFlight() {
 function _liveHtml({ ds, f, state }) {
   const now = Date.now();
   const dep = f.depAt.getTime(), arr = f.arrAt.getTime();
-  const t = state === 'next' ? 0 : state === 'landed' ? 1 : Math.min(1, Math.max(0, (now - dep) / (arr - dep)));
-  const big = state === 'next' ? _fmtDur(dep - now) : state === 'air' ? _fmtDur(arr - now) : 'Landed';
-  const small = state === 'next' ? 'to departure' : state === 'air' ? 'to landing' : `at ${f.arr}`;
-  const status = state === 'next' ? 'Next flight' : state === 'air' ? 'In flight' : 'Landed';
+  const tl = getDutyTimeline(ds);
+  const t = state === 'next' || state === 'report' ? 0 : state === 'landed' ? 1 : Math.min(1, Math.max(0, (now - dep) / (arr - dep)));
+  const big = state === 'report' ? _fmtDur(tl.reportAt.getTime() - now) : state === 'next' ? _fmtDur(dep - now) : state === 'air' ? _fmtDur(arr - now) : 'Landed';
+  const small = state === 'report' ? 'to report' : state === 'next' ? 'to departure' : state === 'air' ? 'to landing' : `at ${f.arr}`;
+  const status = state === 'report' ? `Report ${tl.report}` : state === 'next' ? 'Next flight' : state === 'air' ? 'In flight' : 'Landed';
 
   // Route arc: quadratic curve, cut at t for the part already flown
   const P0 = [24, 84], P1 = [160, -36], P2 = [296, 84];
@@ -92,10 +94,9 @@ function _liveHtml({ ds, f, state }) {
       </div>`;
   };
 
-  const tl = getDutyTimeline(ds);
   const rows = tl.flights.map(x => {
     const done = now >= x.arrAt.getTime();
-    const mark = done ? '✓' : x.idx === f.idx ? '●' : '○';
+    const mark = done ? '✓' : x.idx === f.idx && state !== 'report' ? '●' : '○';
     return `
       <div class="live-row${x.idx === f.idx ? ' now' : done ? ' done' : ''}">
         <span>${mark}</span><b>${x.from} → ${x.to}</b><span>${x.dep} – ${x.arr}</span>
@@ -124,6 +125,7 @@ function _liveHtml({ ds, f, state }) {
       ${cell('arr', 'ARR', f.arr, f.arrIsActual, f.arrEst)}
     </div>
     <div class="live-box">
+      <div class="live-row${state === 'report' ? '' : ' done'}"><span>${state === 'report' ? '○' : '✓'}</span><b>Report</b><span>${tl.report}</span></div>
       ${rows}
       ${checkout ? `<div class="live-row"><span></span><b>Checkout</b><span>${checkout}</span></div>` : ''}
     </div>`;
