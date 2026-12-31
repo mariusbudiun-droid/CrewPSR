@@ -2,20 +2,42 @@
 // LIVE FLIGHT PAGE (Marius mode, phone only)
 // ══════════════════════════════════════════════════════════════
 //
-// While a flight is live (same window as the Home flight card: from 3h before
-// departure to 10 min after landing) Home gets an extra first page with only
-// the flight, and opens on it. Swipe left for Today, again for tomorrow.
+// During a flight duty, from report to checkout, Home gets an extra first page
+// with only the flight, and opens on it. Swipe left for Today, again for
+// tomorrow. Before and after the duty Home is the usual one.
 // home.js owns the position (homeLiveView), push.js calls renderLiveFlight()
 // every time the flight card is refreshed.
 
 const _liveOn = () => !!APP.mariusMode && !matchMedia('(hover:hover) and (pointer:fine)').matches;
 
-function renderLiveFlight(cur) {
+// The flight to show now, or null outside a flight duty. Checkout is 30 min
+// after the last landing (the later of roster and ACT time).
+function _liveCurrent() {
+  const now = Date.now();
+  for (let i = -1; i <= 0; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const ds = toDateStr(d);
+    const tl = getDutyTimeline(ds);
+    if (!tl || tl.kind !== 'FLIGHTS') continue;
+    const last = tl.flights[tl.flights.length - 1];
+    const early = ((_toMinsSafe(last.arrEst) - _toMinsSafe(last.arr) + 2160) % 1440) - 720;
+    const checkout = last.arrAt.getTime() + (Math.max(0, early) + 30) * 60000;
+    if (now < tl.reportAt.getTime() || now >= checkout) continue;
+    const f = tl.flights.find(x => now < x.arrAt.getTime() + 10 * 60000) || last;
+    const state = now < f.depAt.getTime() ? 'next' : now < f.arrAt.getTime() ? 'air' : 'landed';
+    return { ds, f, state };
+  }
+  return null;
+}
+
+function renderLiveFlight() {
   const slides = document.getElementById('homeSlides');
   const dots = document.getElementById('homeDots');
   if (!slides || !slides.children.length) return;
 
-  const on = _liveOn() && !!cur;
+  const cur = _liveOn() ? _liveCurrent() : null;
+  const on = !!cur;
   // The page repeats everything on the small flight card, so hide the card
   document.getElementById('flightCountdown').classList.toggle('live-away', on);
 
