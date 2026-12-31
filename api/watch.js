@@ -166,6 +166,24 @@ export function buildWatch(events, updatedAt, now = new Date()) {
   return { title, value, next, phase, time: value, ...look };
 }
 
+// How long the Watch may reuse this answer without asking again. In the air there
+// is no internet: an answer that is still "fresh" can be shown from the device's
+// own HTTP cache, while `no-store` left Complica with nothing but "Error".
+// From 30 min before a departure the answer lasts until 10 min after landing;
+// at any other time less than Complica's 15 min refresh, so nothing is delayed.
+const KEEP_FROM = 30 * MIN;
+const KEEP_AFTER = 10 * MIN;
+const KEEP_SHORT = 10 * MIN;
+export function keepSeconds(events, now = new Date()) {
+  const { steps } = buildSteps(events);
+  const i = steps.findIndex(s => s.until > now);
+  const s = steps[i];
+  let ms = KEEP_SHORT;
+  if (s && s.kind === 'ARR') ms = s.until - now + KEEP_AFTER;
+  else if (s && s.kind === 'DEP' && s.until - now <= KEEP_FROM && steps[i + 1]?.kind === 'ARR') ms = steps[i + 1].until - now + KEEP_AFTER;
+  return Math.round(Math.max(KEEP_SHORT, Math.min(ms, 8 * 60 * MIN)) / 1000);
+}
+
 export default async function handler(req, res) {
   const token = String(req.query?.t || '');
   if (!/^[A-Za-z0-9_-]{24,64}$/.test(token)) return res.status(404).json({ error: 'Not found' });
@@ -180,7 +198,8 @@ export default async function handler(req, res) {
     const feed = await r.json();
     if (!feed) return res.status(404).json({ error: 'Not found' });
 
-    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    // `private`: only the device keeps it, never Vercel's shared cache
+    res.setHeader('Cache-Control', `private, max-age=${keepSeconds(feed.events)}`);
     return res.status(200).json(buildWatch(feed.events, feed.updated_at));
   } catch (e) {
     return res.status(500).json({ error: 'Error' });
