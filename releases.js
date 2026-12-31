@@ -11,6 +11,17 @@
 
 const RELEASES = [
   {
+    version: '1.30.0',
+    date: 'Dec 2026',
+    title: 'Your flight, live',
+    notes: [
+      "✈️ On flight days Home opens on your flight: countdown to report, departure and landing, from 3 hours before departure until checkout",
+      "👈 Swipe left for today, swipe again for tomorrow",
+      "✎ Tap DEP or ARR to enter the actual time",
+      "📅 It works as long as your duties are in the CrewPSR calendar",
+    ],
+  },
+  {
     version: '1.20.0',
     date: 'Dec 2026',
     title: 'Training days',

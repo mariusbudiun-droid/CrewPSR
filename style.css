@@ -1762,7 +1762,7 @@ html:not([data-mode="dark"]):not([data-mode="system"]):not([data-theme="dark"]):
   html[data-theme="system"] body::before { display: block; }
 }
 
-/* ══ LIVE FLIGHT PAGE (live.js, Marius mode) ══════════════════ */
+/* ══ LIVE FLIGHT PAGE (live.js) ══════════════════ */
 #flightCountdown.live-away { display: none !important; }
 .live-hero { margin-bottom: 0; text-align: center; padding-top: 18px; padding-bottom: 18px; }
 .live-hero::before, .live-hero::after { display: none; }
