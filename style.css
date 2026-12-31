@@ -1712,18 +1712,20 @@ html[data-glass="1"] {
 .whats-new-btn {
   flex-shrink: 0;
   align-self: center;
-  margin: 10px 16px 4px;
-  padding: 11px 26px;
+  margin: 6px 16px 0;
+  padding: 7px 20px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--blue);
   font-family: 'Outfit', sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow);
 }
+/* Home: What's new sits right above the floating tab bar (its bottom offset + height + a small gap) */
+[data-glass="1"] #screen-home { padding-bottom: calc(max(10px, calc(env(safe-area-inset-bottom) - 8px)) + 70px); }
 .whats-new-btn:active { transform: scale(0.96); opacity: 0.85; }
 [data-glass="1"] .whats-new-btn {
   background: color-mix(in srgb, var(--glass-solid) 55%, transparent);
