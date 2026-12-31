@@ -102,7 +102,7 @@ export function buildSteps(events) {
       const act = /Landing ACT/.test(f.arr.note || '');
       steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: flip, title: route(f), fno: fno(f), time: firstTime(f.dep.title) });
       steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), fno: fno(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST',
-        est: (String(f.arr.note || '').match(/\(EST (\d{1,2}:\d{2})\)/) || [])[1] || '' });
+        dep: firstTime(f.dep.title) });
       prevArr = arrAt;
     });
     const out = new Date(+prevArr + CHECKOUT_AFTER);
@@ -159,7 +159,7 @@ export function buildWatch(events, updatedAt, now = new Date()) {
   else if (s.kind === 'DEP') title = `${s.title} · Dep`;
   else if (s.kind === 'ARR') {
     title = `Landing ${s.title.split('-')[1]}`;
-    next = s.tag === 'ACT' && s.est && s.est !== s.time ? `ACT · EST ${s.est}` : [s.tag, then].filter(Boolean).join(' · ');
+    next = `${s.tag} · Dep ${s.dep}`; // departure of this same flight, not of the next one
   } else if (s.kind === 'CHECKOUT') title = 'Checkout';
   else if (s.from && now < s.from) { // HSBY, AD, training still to start
     title = `${s.title} · ${s.kind === 'AD' ? 'C/I' : 'Start'}`;
