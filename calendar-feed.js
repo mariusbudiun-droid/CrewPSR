@@ -75,9 +75,10 @@ function _calFlightPhases(ds, tl, cat, lastEnd) {
   const out = [];
   const routes = tl.flights.map(x => x.route).join(' · ');
   const n = tl.flights.length;
-  const add = (uid, s, e, title, loc, note) => {
+  // fno = flight number, only used by api/watch.js (Apple Watch complication)
+  const add = (uid, s, e, title, loc, note, fno) => {
     if (e.getTime() <= s.getTime()) e = new Date(s.getTime() + 60000);
-    out.push({ uid, cat, start: s.toISOString(), end: e.toISOString(), title, loc, note });
+    out.push({ uid, cat, start: s.toISOString(), end: e.toISOString(), title, loc, note, ...(fno ? { fno } : {}) });
     return e;
   };
   // Report: from 00:00 of the duty day (or the end of the previous event)
@@ -92,10 +93,10 @@ function _calFlightPhases(ds, tl, cat, lastEnd) {
     const sector = `Sector ${k + 1}/${n} · ${routes}`;
     cur = add(`${ds}-${k}-dep`, cur, new Date(f.depAt.getTime() + CALFEED_DEP_HOLD),
       `${f.route} dep ${f.dep}`, f.from,
-      `Departure ${f.dep} · Landing ${arrTag} ${f.arr}\n${sector}`);
+      `Departure ${f.dep} · Landing ${arrTag} ${f.arr}\n${sector}`, f.flightNum);
     cur = add(`${ds}-${k}-arr`, cur, f.arrAt,
       `${f.to} arr ${f.arr}`, f.to,
-      `Landing ${arrTag} ${f.arr}${f.arrIsActual ? ` (EST ${f.arrEst})` : ''}\n${sector}`);
+      `Landing ${arrTag} ${f.arr}${f.arrIsActual ? ` (EST ${f.arrEst})` : ''}\n${sector}`, f.flightNum);
   });
   return out;
 }
