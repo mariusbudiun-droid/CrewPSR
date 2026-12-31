@@ -2,55 +2,79 @@
 // LIVE FLIGHT PAGE (Marius mode, phone only)
 // ══════════════════════════════════════════════════════════════
 //
-// While a flight is live (same window as the Home flight card: from 3h before
-// departure to 10 min after landing) Home gets an extra page right after
-// Today: swipe left to open it, swipe left again for tomorrow.
-// home.js owns the page position (homeLiveView), push.js calls
-// renderLiveFlight() every time the flight card is refreshed.
+// Around a flight duty, from 3h before the first departure (when the small
+// flight card appears) to checkout, Home gets an extra first page
+// with only the flight, and opens on it. Swipe left for Today, again for
+// tomorrow. Before the report it counts down to the report.
+// home.js owns the position (homeLiveView), push.js calls renderLiveFlight()
+// every time the flight card is refreshed.
 
 const _liveOn = () => !!APP.mariusMode && !matchMedia('(hover:hover) and (pointer:fine)').matches;
 
-function renderLiveFlight(cur) {
+// The flight to show now, or null outside a flight duty. Checkout is 30 min
+// after the last landing (the later of roster and ACT time).
+function _liveCurrent() {
+  const now = Date.now();
+  for (let i = -1; i <= 0; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const ds = toDateStr(d);
+    const tl = getDutyTimeline(ds);
+    if (!tl || tl.kind !== 'FLIGHTS') continue;
+    const last = tl.flights[tl.flights.length - 1];
+    const early = ((_toMinsSafe(last.arrEst) - _toMinsSafe(last.arr) + 2160) % 1440) - 720;
+    const checkout = last.arrAt.getTime() + (Math.max(0, early) + 30) * 60000;
+    if (now < tl.flights[0].depAt.getTime() - 3 * 3600000 || now >= checkout) continue;
+    const f = tl.flights.find(x => now < x.arrAt.getTime() + 10 * 60000) || last;
+    const state = now < tl.reportAt.getTime() ? 'report' : now < f.depAt.getTime() ? 'next' : now < f.arrAt.getTime() ? 'air' : 'landed';
+    return { ds, f, state };
+  }
+  return null;
+}
+
+function renderLiveFlight() {
   const slides = document.getElementById('homeSlides');
   const dots = document.getElementById('homeDots');
-  const card = document.getElementById('flightCountdown');
   if (!slides || !slides.children.length) return;
 
-  const on = _liveOn();
-  card.classList.toggle('live-card', on);
-  // Swiping on the flight card itself turns the page too
-  if (on) addSwipeListener(card, dir => { if (_liveOn()) homeSwipe(dir); });
+  const cur = _liveOn() ? _liveCurrent() : null;
+  const on = !!cur;
+  // The page repeats everything on the small flight card, so hide the card
+  document.getElementById('flightCountdown').classList.toggle('live-away', on);
 
   let page = document.getElementById('liveFlight');
-  if (!on || !cur) {
-    if (page) { page.remove(); document.getElementById('liveDot')?.remove(); }
-    if (page || homeLiveView) { homeLiveView = false; homeMove(false); }
+  if (!on) {
+    if (page) {
+      page.remove();
+      document.getElementById('liveDot')?.remove();
+      homeMove(false);
+    }
     return;
   }
-  if (!page) {
+  const isNew = !page;
+  if (isNew) {
     page = document.createElement('div');
     page.id = 'liveFlight';
     page.style.cssText = 'overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:100%';
-    slides.insertBefore(page, slides.children[1]);
+    slides.prepend(page);
     const dot = document.createElement('div');
     dot.id = 'liveDot';
     dot.className = 'home-dot';
     dot.onclick = goToHomeLive;
-    dots.insertBefore(dot, dots.children[1]);
-    page.innerHTML = _liveHtml(cur);
-    homeMove(false);
-    return;
+    dots.prepend(dot);
   }
   page.innerHTML = _liveHtml(cur);
+  if (isNew) homeMove(false);
 }
 
 function _liveHtml({ ds, f, state }) {
   const now = Date.now();
   const dep = f.depAt.getTime(), arr = f.arrAt.getTime();
-  const t = state === 'next' ? 0 : state === 'landed' ? 1 : Math.min(1, Math.max(0, (now - dep) / (arr - dep)));
-  const big = state === 'next' ? _fmtDur(dep - now) : state === 'air' ? _fmtDur(arr - now) : 'Landed';
-  const small = state === 'next' ? 'to departure' : state === 'air' ? 'to landing' : `at ${f.arr}`;
-  const status = state === 'next' ? 'Next flight' : state === 'air' ? 'In flight' : 'Landed';
+  const tl = getDutyTimeline(ds);
+  const t = state === 'next' || state === 'report' ? 0 : state === 'landed' ? 1 : Math.min(1, Math.max(0, (now - dep) / (arr - dep)));
+  const big = state === 'report' ? _fmtDur(tl.reportAt.getTime() - now) : state === 'next' ? _fmtDur(dep - now) : state === 'air' ? _fmtDur(arr - now) : 'Landed';
+  const small = state === 'report' ? 'to report' : state === 'next' ? 'to departure' : state === 'air' ? 'to landing' : `at ${f.arr}`;
+  const status = state === 'report' ? `Report ${tl.report}` : state === 'next' ? 'Next flight' : state === 'air' ? 'In flight' : 'Landed';
 
   // Route arc: quadratic curve, cut at t for the part already flown
   const P0 = [24, 84], P1 = [160, -36], P2 = [296, 84];
@@ -70,10 +94,9 @@ function _liveHtml({ ds, f, state }) {
       </div>`;
   };
 
-  const tl = getDutyTimeline(ds);
   const rows = tl.flights.map(x => {
     const done = now >= x.arrAt.getTime();
-    const mark = done ? '✓' : x.idx === f.idx ? '●' : '○';
+    const mark = done ? '✓' : x.idx === f.idx && state !== 'report' ? '●' : '○';
     return `
       <div class="live-row${x.idx === f.idx ? ' now' : done ? ' done' : ''}">
         <span>${mark}</span><b>${x.from} → ${x.to}</b><span>${x.dep} – ${x.arr}</span>
@@ -102,6 +125,7 @@ function _liveHtml({ ds, f, state }) {
       ${cell('arr', 'ARR', f.arr, f.arrIsActual, f.arrEst)}
     </div>
     <div class="live-box">
+      <div class="live-row${state === 'report' ? '' : ' done'}"><span>${state === 'report' ? '○' : '✓'}</span><b>Report</b><span>${tl.report}</span></div>
       ${rows}
       ${checkout ? `<div class="live-row"><span></span><b>Checkout</b><span>${checkout}</span></div>` : ''}
     </div>`;
