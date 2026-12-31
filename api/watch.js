@@ -178,17 +178,20 @@ function buildFields(events, updatedAt, now) {
 
 // For an app that shows one short line per complication (Complicator, about 15
 // characters): `line` for the rectangular one, `num` for a round one next to it.
+// `text` = `line` first, then the full details, which Complicator shows on tap.
 //   in flight "BGY 06:15-07:25" + "2323", free day "OFF 1/1 05:30" + "REP"
 export function buildWatch(events, updatedAt, now = new Date()) {
   const { line, num, ...w } = buildFields(events, updatedAt, now);
   const date = (w.next.match(/^(\d{2})\/(\d{2}) /) || []).slice(1).map(Number).join('/');
   const at = (w.next.match(/\d{1,2}:\d{2}$/) || [''])[0];
   const early = w.title === 'Today' || w.title === 'Next duty';
+  const one = line || (early ? [w.value, w.value.length < 6 ? date : '', at].filter(Boolean).join(' ')
+      : w.phase === 'OFF' ? w.value
+      : `${{ REP: 'Report', OUT: 'Checkout' }[w.phase] || w.phase}${/· End$/.test(w.title) ? ' end' : ''} ${w.value}`);
   return {
     ...w,
-    line: line || (early ? [w.value, w.value.length < 6 ? date : '', at].filter(Boolean).join(' ')
-      : w.phase === 'OFF' ? w.value
-      : `${{ REP: 'Report', OUT: 'Checkout' }[w.phase] || w.phase}${/· End$/.test(w.title) ? ' end' : ''} ${w.value}`),
+    line: one,
+    text: [one, w.title, w.value, w.next].filter(Boolean).join('\n'),
     num: num || w.phase,
   };
 }
