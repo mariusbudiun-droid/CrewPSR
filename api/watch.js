@@ -15,6 +15,11 @@ const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIs
 const MIN = 60000;
 const DEP_HOLD = 10 * MIN;      // calendar-feed.js ends the "dep" event at dep + 10 min
 const TURNAROUND = 25 * MIN;
+// The Watch freezes on the last screen when the internet goes at departure, so the
+// flight screen ("Landing …") comes up 20 min early: enough for one 15 min refresh.
+// The departure screen still gets at least 10 min in a short turnaround.
+const FLIGHT_EARLY = 20 * MIN;
+const DEP_MIN = 10 * MIN;
 const CHECKOUT_AFTER = 30 * MIN; // same as calcCheckout() in calendar.js
 
 const LOOK = {
@@ -92,8 +97,10 @@ export function buildSteps(events) {
       // Landed after the planned next departure: keep DEP for a turnaround
       if (prevArr && depAt <= prevArr) depAt = new Date(+prevArr + TURNAROUND);
       const arrAt = new Date(f.arr.end);
+      const shownFrom = prevArr || (day.report ? new Date(day.report.end) : new Date(0));
+      const flip = new Date(Math.min(depAt, Math.max(depAt - FLIGHT_EARLY, +shownFrom + DEP_MIN)));
       const act = /Landing ACT/.test(f.arr.note || '');
-      steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: depAt, title: route(f), fno: fno(f), time: firstTime(f.dep.title) });
+      steps.push({ ds, kind: 'DEP', starts: !day.report && i === 0, until: flip, title: route(f), fno: fno(f), time: firstTime(f.dep.title) });
       steps.push({ ds, kind: 'ARR', until: arrAt, title: route(f), fno: fno(f), time: firstTime(f.arr.title), tag: act ? 'ACT' : 'EST',
         est: (String(f.arr.note || '').match(/\(EST (\d{1,2}:\d{2})\)/) || [])[1] || '' });
       prevArr = arrAt;
@@ -169,10 +176,10 @@ export function buildWatch(events, updatedAt, now = new Date()) {
 // How long the Watch may reuse this answer without asking again. In the air there
 // is no internet: an answer that is still "fresh" can be shown from the device's
 // own HTTP cache, while `no-store` left Complica with nothing but "Error".
-// From 30 min before a departure the answer lasts until 10 min after landing;
+// The flight screen (up from 20 min before departure) lasts until 10 min after
+// landing; the departure screen only until the flight screen is due.
 // One hour when nothing changes for the next 3 hours (free time, long standby).
 // At any other time less than Complica's 15 min refresh, so nothing is delayed.
-const KEEP_FROM = 30 * MIN;
 const KEEP_AFTER = 10 * MIN;
 const KEEP_SHORT = 10 * MIN;
 const KEEP_IDLE = 60 * MIN;
@@ -182,7 +189,7 @@ export function keepSeconds(events, now = new Date()) {
   const s = steps[i];
   let ms = KEEP_SHORT;
   if (s && s.kind === 'ARR') ms = s.until - now + KEEP_AFTER;
-  else if (s && s.kind === 'DEP' && s.until - now <= KEEP_FROM && steps[i + 1]?.kind === 'ARR') ms = steps[i + 1].until - now + KEEP_AFTER;
+  else if (s && s.kind === 'DEP' && s.until - now < KEEP_SHORT) return Math.max(60, Math.round((s.until - now) / 1000));
   else if (s && (s.from && now < s.from ? s.from : s.until) - now > 3 * 60 * MIN) ms = KEEP_IDLE;
   return Math.round(Math.max(KEEP_SHORT, Math.min(ms, 8 * 60 * MIN)) / 1000);
 }
