@@ -16,9 +16,9 @@ const MIN = 60000;
 const DEP_HOLD = 10 * MIN;      // calendar-feed.js ends the "dep" event at dep + 10 min
 const TURNAROUND = 25 * MIN;
 // The Watch freezes on the last screen when the internet goes at departure, so the
-// flight screen ("Landing …") comes up 20 min early: enough for one 15 min refresh.
+// flight screen ("Landing …") comes up 10 min early (asked by Marius; 20 was too soon at boarding).
 // The departure screen still gets at least 10 min in a short turnaround.
-const FLIGHT_EARLY = 20 * MIN;
+const FLIGHT_EARLY = 10 * MIN;
 const DEP_MIN = 10 * MIN;
 const CHECKOUT_AFTER = 30 * MIN; // same as calcCheckout() in calendar.js
 
@@ -171,7 +171,7 @@ function buildFields(events, updatedAt, now) {
   // Flight number in the small top line: next flight on the ground, current one in the air
   if (s.fno) title = `${s.fno} · ${title}`;
   // "BGY 06:15-07:25" at boarding, then only the landing, "BGY 07:25". The flight
-  // step starts 20 min before departure, so it is already there when offline.
+  // step starts 10 min before departure, so it is already there when offline.
   const flying = s.kind === 'DEP' || s.kind === 'ARR';
   const line = flying ? `${s.title.split('-')[1]} ${s.kind === 'DEP' ? `${s.time}-${s.arr}` : s.time}` : '';
   return { title, value, next, phase, time: value, ...look, line, num: flying ? s.fno.replace(/\D/g, '') : '' };
@@ -200,7 +200,7 @@ export function buildWatch(events, updatedAt, now = new Date()) {
 // How long the Watch may reuse this answer without asking again. In the air there
 // is no internet: an answer that is still "fresh" can be shown from the device's
 // own HTTP cache, while `no-store` left Complica with nothing but "Error".
-// The flight screen (up from 20 min before departure) lasts until 10 min after
+// The flight screen (up from 10 min before departure) lasts until 10 min after
 // landing; the departure screen only until the flight screen is due.
 // One hour when nothing changes for the next 3 hours (free time, long standby).
 // At any other time less than Complica's 15 min refresh, so nothing is delayed.
