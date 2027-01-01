@@ -170,16 +170,17 @@ function buildFields(events, updatedAt, now) {
   }
   // Flight number in the small top line: next flight on the ground, current one in the air
   if (s.fno) title = `${s.fno} · ${title}`;
-  // Same line before and during the flight: "BGY 06:15-07:25"
+  // "BGY 06:15-07:25" at boarding, then only the landing, "BGY 07:25". The flight
+  // step starts 20 min before departure, so it is already there when offline.
   const flying = s.kind === 'DEP' || s.kind === 'ARR';
-  const line = flying ? `${s.title.split('-')[1]} ${s.dep || s.time}-${s.arr || s.time}` : '';
+  const line = flying ? `${s.title.split('-')[1]} ${s.kind === 'DEP' ? `${s.time}-${s.arr}` : s.time}` : '';
   return { title, value, next, phase, time: value, ...look, line, num: flying ? s.fno.replace(/\D/g, '') : '' };
 }
 
 // For an app that shows one short line per complication (Complicator, about 15
 // characters): `line` for the rectangular one, `num` for a round one next to it.
 // `text` = `line` first, then the full details, which Complicator shows on tap.
-//   in flight "BGY 06:15-07:25" + "2323", free day "OFF 1/1 05:30" + "REP"
+//   in flight "BGY 07:25" + "2323", free day "OFF 1/1 05:30" + "REP"
 export function buildWatch(events, updatedAt, now = new Date()) {
   const { line, num, ...w } = buildFields(events, updatedAt, now);
   const date = (w.next.match(/^(\d{2})\/(\d{2}) /) || []).slice(1).map(Number).join('/');
