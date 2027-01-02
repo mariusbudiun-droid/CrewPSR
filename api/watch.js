@@ -276,6 +276,14 @@ export default async function handler(req, res) {
 
     // `private`: only the device keeps it, never Vercel's shared cache
     res.setHeader('Cache-Control', `private, max-age=${keepSeconds(feed.events)}`);
+    // &d=1: the picture travels inside the answer itself, so the Watch has no second
+    // download that can fail without internet
+    if (req.query?.d === '1') {
+      const w = buildWatch(feed.events, feed.updated_at);
+      const { drawPng } = await import('./watch-img.js');
+      const png = drawPng(Object.fromEntries(new URL(w.image).searchParams));
+      return res.status(200).json({ image: `data:image/png;base64,${png.toString('base64')}`, line: w.line });
+    }
     const build = req.query?.f === 'c' ? buildComplicated : buildWatch;
     return res.status(200).json(build(feed.events, feed.updated_at));
   } catch (e) {
