@@ -182,17 +182,26 @@ function buildFields(events, updatedAt, now) {
 // `text` = `line` first, then the full details, which Complicator shows on tap.
 //   in flight "BGY 07:25" + "2323", free day "OFF 1/1 05:30" + "REP"
 export function buildWatch(events, updatedAt, now = new Date()) {
-  const { line, num, leg, ...w } = buildFields(events, updatedAt, now);
+  const { line, num, leg = '', ...w } = buildFields(events, updatedAt, now);
   const date = (w.next.match(/^(\d{2})\/(\d{2}) /) || []).slice(1).map(Number).join('/');
   const at = (w.next.match(/\d{1,2}:\d{2}$/) || [''])[0];
   const early = w.title === 'Today' || w.title === 'Next duty';
   const one = line || (early ? [w.value, w.value.length < 6 ? date : '', at].filter(Boolean).join(' ')
       : w.phase === 'OFF' ? w.value
       : `${{ REP: 'Report', OUT: 'Checkout' }[w.phase] || w.phase}${/· End$/.test(w.title) ? ' end' : ''} ${w.value}`);
+  // Second short line, for another Complicator complication under the first one:
+  // "FR928 PSR-TRN" at boarding, "FR928 Dep 12:00" in flight
+  const fno = leg.includes(' · ') ? leg.split(' · ')[0].replace(/^DH /, '') : '';
+  const line2 = w.phase === 'DEP' && leg ? leg.replace(' · ', ' ')
+    : w.phase === 'ARR' ? `${fno} ${w.next.split(' · ')[1]}`.trim()
+    : w.title === 'Today' ? `Next ${w.phase}`
+    : w.title === 'Next duty' ? w.title
+    : w.next.replace(/^Next /, '') || w.title;
   return {
     ...w,
     line: one,
     text: [one, w.title, w.value, w.next].filter(Boolean).join('\n'),
+    line2,
     num: num || w.phase,
     image: imageUrl(w),
   };
