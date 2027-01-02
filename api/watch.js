@@ -194,8 +194,14 @@ export function buildWatch(events, updatedAt, now = new Date()) {
     line: one,
     text: [one, w.title, w.value, w.next].filter(Boolean).join('\n'),
     num: num || w.phase,
+    image: imageUrl(w),
   };
 }
+
+// Link of the picture for ComplicaJSON ("Image URL" field), drawn by api/watch-img.js
+// with the same look as Complica. The texts are in the link, never the token.
+const IMG = 'https://crew-psr-wyvq.vercel.app/api/watch-img';
+export const imageUrl = w => `${IMG}?${new URLSearchParams({ a: w.title, b: w.value, n: w.next, i: w.icon, c: w.color.slice(1) })}`;
 
 // File for the app "Complicated" (&f=c): it draws what we write here, one entry per
 // complication shape. Format as in https://devsincloud.com/complicated/example.json
