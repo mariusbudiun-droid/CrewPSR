@@ -174,7 +174,7 @@ function buildFields(events, updatedAt, now) {
   // step starts 10 min before departure, so it is already there when offline.
   const flying = s.kind === 'DEP' || s.kind === 'ARR';
   const line = flying ? `${s.title.split('-')[1]} ${s.kind === 'DEP' ? `${s.time}-${s.arr}` : s.time}` : '';
-  return { title, value, next, phase, time: value, ...look, line, num: flying ? s.fno.replace(/\D/g, '') : '' };
+  return { title, value, next, phase, time: value, ...look, line, leg: flying ? [s.fno, s.title].filter(Boolean).join(' · ') : '', num: flying ? s.fno.replace(/\D/g, '') : '' };
 }
 
 // For an app that shows one short line per complication (Complicator, about 15
@@ -182,7 +182,7 @@ function buildFields(events, updatedAt, now) {
 // `text` = `line` first, then the full details, which Complicator shows on tap.
 //   in flight "BGY 07:25" + "2323", free day "OFF 1/1 05:30" + "REP"
 export function buildWatch(events, updatedAt, now = new Date()) {
-  const { line, num, ...w } = buildFields(events, updatedAt, now);
+  const { line, num, leg, ...w } = buildFields(events, updatedAt, now);
   const date = (w.next.match(/^(\d{2})\/(\d{2}) /) || []).slice(1).map(Number).join('/');
   const at = (w.next.match(/\d{1,2}:\d{2}$/) || [''])[0];
   const early = w.title === 'Today' || w.title === 'Next duty';
@@ -194,6 +194,48 @@ export function buildWatch(events, updatedAt, now = new Date()) {
     line: one,
     text: [one, w.title, w.value, w.next].filter(Boolean).join('\n'),
     num: num || w.phase,
+    image: imageUrl(w),
+  };
+}
+
+// Link of the picture for ComplicaJSON ("Image URL" field), drawn by api/watch-img.js
+// with the same look as Complica. The texts are in the link, never the token.
+const IMG = 'https://crew-psr-wyvq.vercel.app/api/watch-img';
+export const imageUrl = w => `${IMG}?${new URLSearchParams({ a: w.title, b: w.value, n: w.next, i: w.icon, c: w.color.slice(1) })}`;
+
+// File for the app "Complicated" (&f=c): it draws what we write here, one entry per
+// complication shape. Format as in https://devsincloud.com/complicated/example.json
+export function buildComplicated(events, updatedAt, now = new Date()) {
+  const w = buildWatch(events, updatedAt, now);
+  const { leg } = buildFields(events, updatedAt, now);
+  let header = w.title, body1 = w.value, body2 = w.next;
+  if (leg) {
+    header = leg; // "FR2323 · PSR-BGY", then departure and landing with their names
+    body1 = `${w.phase === 'DEP' ? 'Dep' : 'Landing'} ${w.value}`;
+    if (w.phase === 'ARR') body2 = w.next.split(' · ').reverse().join(' · ');
+  } else if (w.phase === 'REP' && w.title.endsWith(' · Report')) {
+    header = w.title.slice(0, -9);
+    body1 = `Report ${w.value}`;
+  }
+  const color = w.color;
+  const big = { header, headerColor: color, body1, body2: body2 || ' ' };
+  const two = { line1: w.num, line1Color: color, line2: (w.value.match(/^\d{1,2}:\d{2}$/) || w.next.match(/\d{1,2}:\d{2}$/) || [' '])[0] };
+  const fam = (family, tpl, fields) => ({ family, class: `CLKComplicationTemplate${tpl}`, ...fields });
+  return {
+    name: 'CrewPSR',
+    showOnLockScreen: true,
+    views: [{ type: 'text', body: [header, body1, body2].filter(Boolean).join('\n') }],
+    families: [
+      fam('graphicRectangular', 'GraphicRectangularStandardBody', big),
+      fam('modularLarge', 'ModularLargeStandardBody', big),
+      fam('graphicCircular', 'GraphicCircularStackText', two),
+      fam('circularSmall', 'CircularSmallStackText', two),
+      fam('modularSmall', 'ModularSmallStackText', two),
+      fam('graphicCorner', 'GraphicCornerStackText', { innerText: w.line, outerText: two.line2, outerTextColor: color }),
+      fam('graphicBezel', 'GraphicBezelCircularText', { line1: two.line1, line2: two.line2, text: w.line }),
+      fam('utilitarianSmall', 'UtilitarianSmallFlat', { text: two.line2 }),
+      fam('utilitarianLarge', 'UtilitarianLargeFlat', { text: w.line, textColor: color }),
+    ],
   };
 }
 
@@ -234,7 +276,8 @@ export default async function handler(req, res) {
 
     // `private`: only the device keeps it, never Vercel's shared cache
     res.setHeader('Cache-Control', `private, max-age=${keepSeconds(feed.events)}`);
-    return res.status(200).json(buildWatch(feed.events, feed.updated_at));
+    const build = req.query?.f === 'c' ? buildComplicated : buildWatch;
+    return res.status(200).json(build(feed.events, feed.updated_at));
   } catch (e) {
     return res.status(500).json({ error: 'Error' });
   }
